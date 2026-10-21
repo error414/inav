@@ -175,7 +175,7 @@ STATIC_UNIT_TESTED void crsfDataReceive(uint16_t c, void *rxCallbackData)
                 if (crc == crsfFrame.bytes[fullFrameLength - 1]) {
                     switch (crsfFrame.frame.type)
                     {
-#if defined(USE_MSP_OVER_TELEMETRY)
+#if defined(USE_MSP_OVER_TELEMETRY) && defined(USE_TELEMETRY_CRSF)
                         case CRSF_FRAMETYPE_MSP_REQ:
                         case CRSF_FRAMETYPE_MSP_WRITE: {
                             if (crsfFrame.frame.frameLength >= 4) {

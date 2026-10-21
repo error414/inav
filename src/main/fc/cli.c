@@ -4240,6 +4240,9 @@ static void cliStatus(char *cmdline)
     cliPrintLinef("GCC-%s",
         compilerVersion
     );
+#ifdef CLOUD_HASH
+    cliPrintLinef("Cloud build: %s", cloudHash);
+#endif
     cliPrintLinef("System Uptime: %d seconds", millis() / 1000);
     rtcGetDateTime(&dt);
     dateTimeFormatLocal(buf, &dt);

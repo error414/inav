@@ -32,6 +32,10 @@ extern const char* const targetName;
 #define GIT_SHORT_REVISION_LENGTH   8 // lower case hexadecimal digits.
 extern const char* const shortGitRevision;
 
+#ifdef CLOUD_HASH
+extern const char* const cloudHash;
+#endif
+
 #define BUILD_DATE_LENGTH 11
 extern const char* const buildDate;  // "MMM DD YYYY" MMM = Jan/Feb/...
 

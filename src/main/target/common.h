@@ -17,6 +17,9 @@
 
 #pragma once
 
+// Features every build has. The optional ones a normal build has are in
+// common_build.h, the ones a cloud build can switch on are listed in common_cloud.h.
+
 // SPI reads started by a device's data-ready interrupt (drivers/bus_spi_data_ready.c)
 #if defined(STM32F4) || defined(STM32F7) || defined(STM32H7)
 #define USE_SPI_DATA_READY
@@ -54,21 +57,6 @@
 
 #ifndef USE_SERIAL_RX
 #define USE_SERIAL_RX
-#endif
-#ifndef USE_SERIALRX_SPEKTRUM
-#define USE_SERIALRX_SPEKTRUM   // Cheap and fairly common protocol
-#endif
-#ifndef USE_SERIALRX_SBUS
-#define USE_SERIALRX_SBUS       // Very common protocol
-#endif
-#ifndef USE_SERIALRX_IBUS
-#define USE_SERIALRX_IBUS       // Cheap FlySky & Turnigy receivers
-#endif
-#ifndef USE_SERIALRX_FPORT
-#define USE_SERIALRX_FPORT
-#endif
-#ifndef USE_SERIALRX_FPORT2
-#define USE_SERIALRX_FPORT2
 #endif
 
 //#define USE_DEV_TOOLS           // tools for dev use only. Undefine for release builds.
@@ -114,9 +102,6 @@
 #ifndef USE_TELEMETRY
 #define USE_TELEMETRY
 #endif
-#ifndef USE_TELEMETRY_LTM
-#define USE_TELEMETRY_LTM
-#endif
 #ifndef USE_GPS_FIX_ESTIMATION
 #define USE_GPS_FIX_ESTIMATION
 #endif
@@ -135,9 +120,6 @@
 #endif
 #ifndef USE_PITOT
 #define USE_PITOT
-#endif
-#ifndef USE_PITOT_ADC
-#define USE_PITOT_ADC
 #endif
 
 #ifndef USE_DYNAMIC_FILTERS
@@ -160,60 +142,15 @@
 #ifndef USE_RANGEFINDER
 #define USE_RANGEFINDER
 #endif
-#ifndef USE_RANGEFINDER_MSP
-#define USE_RANGEFINDER_MSP
-#endif
-#ifndef USE_RANGEFINDER_BENEWAKE
-#define USE_RANGEFINDER_BENEWAKE
-#endif
-#ifndef USE_RANGEFINDER_VL53L0X
-#define USE_RANGEFINDER_VL53L0X
-#endif
-#ifndef USE_RANGEFINDER_VL53L1X
-#define USE_RANGEFINDER_VL53L1X
-#endif
-#ifndef USE_RANGEFINDER_US42
-#define USE_RANGEFINDER_US42
-#endif
-#ifndef USE_RANGEFINDER_TOF10120_I2C
-#define USE_RANGEFINDER_TOF10120_I2C
-#endif
-#ifndef USE_RANGEFINDER_TERARANGER_EVO_I2C
-#define USE_RANGEFINDER_TERARANGER_EVO_I2C
-#endif
-#ifndef USE_RANGEFINDER_USD1_V0
-#define USE_RANGEFINDER_USD1_V0
-#endif
-#ifndef USE_RANGEFINDER_NANORADAR
-#define USE_RANGEFINDER_NANORADAR
-#endif
 
 // Allow default optic flow boards
 #ifndef USE_OPFLOW
 #define USE_OPFLOW
 #endif
-#ifndef USE_OPFLOW_CXOF
-#define USE_OPFLOW_CXOF
-#endif
-#ifndef USE_OPFLOW_MSP
-#define USE_OPFLOW_MSP
-#endif
 
 // Allow default airspeed sensors
 #ifndef USE_PITOT
 #define USE_PITOT
-#endif
-#ifndef USE_PITOT_MS4525
-#define USE_PITOT_MS4525
-#endif
-#ifndef USE_PITOT_MS5525
-#define USE_PITOT_MS5525
-#endif
-#ifndef USE_PITOT_MSP
-#define USE_PITOT_MSP
-#endif
-#ifndef USE_PITOT_DLVR
-#define USE_PITOT_DLVR
 #endif
 
 #ifndef USE_1WIRE
@@ -235,9 +172,6 @@
 
 #ifndef USE_MSP_DISPLAYPORT
 #define USE_MSP_DISPLAYPORT
-#endif
-#ifndef USE_DASHBOARD
-#define USE_DASHBOARD
 #endif
 #ifndef DASHBOARD_ARMED_BITMAP
 #define DASHBOARD_ARMED_BITMAP
@@ -274,19 +208,6 @@
 #define USE_I2C_IO_EXPANDER
 #endif
 
-#ifndef USE_MSP_OVER_TELEMETRY
-#define USE_MSP_OVER_TELEMETRY
-#endif
-
-#ifndef USE_SERIALRX_SRXL2
-#define USE_SERIALRX_SRXL2     // Spektrum SRXL2 protocol
-#endif
-#ifndef USE_SERIALRX_JETIEXBUS
-#define USE_SERIALRX_JETIEXBUS
-#endif
-#ifndef USE_TELEMETRY_SRXL
-#define USE_TELEMETRY_SRXL
-#endif
 #ifndef USE_SPEKTRUM_CMS_TELEMETRY
 #define USE_SPEKTRUM_CMS_TELEMETRY
 #endif
@@ -297,13 +218,6 @@
 
 #ifndef USE_VTX_COMMON
 #define USE_VTX_COMMON
-#endif
-
-#ifndef USE_SERIALRX_GHST
-#define USE_SERIALRX_GHST
-#endif
-#ifndef USE_TELEMETRY_GHST
-#define USE_TELEMETRY_GHST
 #endif
 
 #ifndef USE_POWER_LIMITS
@@ -334,27 +248,8 @@
 #ifndef NAV_NON_VOLATILE_WAYPOINT_STORAGE
 #define NAV_NON_VOLATILE_WAYPOINT_STORAGE
 #endif
-#ifndef USE_TELEMETRY_IBUS
-#define USE_TELEMETRY_IBUS
-#endif
-#ifndef USE_TELEMETRY_SMARTPORT
-#define USE_TELEMETRY_SMARTPORT
-#endif
-#ifndef USE_TELEMETRY_CRSF
-#define USE_TELEMETRY_CRSF
-#endif
-#ifndef USE_TELEMETRY_JETIEXBUS
-#define USE_TELEMETRY_JETIEXBUS
-#endif
-// These are rather exotic serial protocols
-#ifndef USE_RX_MSP
-#define USE_RX_MSP
-#endif
 #ifndef USE_MSP_RC_OVERRIDE
 #define USE_MSP_RC_OVERRIDE
-#endif
-#ifndef USE_SERIALRX_CRSF
-#define USE_SERIALRX_CRSF
 #endif
 #ifndef USE_SERIAL_PASSTHROUGH
 #define USE_SERIAL_PASSTHROUGH
@@ -403,9 +298,6 @@
 #ifndef USE_SIMULATOR
 #define USE_SIMULATOR
 #endif
-#ifndef USE_PITOT_VIRTUAL
-#define USE_PITOT_VIRTUAL
-#endif
 #ifndef USE_FAKE_BATT_SENSOR
 #define USE_FAKE_BATT_SENSOR
 #endif
@@ -420,12 +312,13 @@
 #define USE_CMS_FONT_PREVIEW
 #endif
 
-//ADSB RECEIVER
+// ADSB receiver; USE_ADSB itself is a tag of common_cloud.h
 #ifdef USE_GPS
-#ifndef USE_ADSB
-#define USE_ADSB
-#endif
+// a cloud build may set its own (-DMAX_ADSB_VEHICLES=n); at 30 bytes a vehicle the
+// MSP2_ADSB_VEHICLE_LIST reply fits the 512 byte MSP buffer up to 16 of them
+#ifndef MAX_ADSB_VEHICLES
 #define MAX_ADSB_VEHICLES               5
+#endif
 #define ADSB_LIMIT_CM                   6400000
 #endif
 
@@ -448,20 +341,9 @@
 #define USE_MZTC
 #endif
 
-#if defined(STM32F7) || defined(STM32H7) || defined(RP2350)
-// needs bi-directional inverter; not available on F4 or AT32F43x hardware
-#define USE_TELEMETRY_SBUS2
-#endif
-
 // Keep larger optional features off 512 KB targets to preserve flash space.
 #if (MCU_FLASH_SIZE > 512)
-#define USE_AUTO_TRANSITION
-#define USE_TELEMETRY_MAVLINK
-#define USE_SERIALRX_MAVLINK
-#define USE_TELEMETRY_SIM
 #define USE_VTX_FFPV
-#define USE_SERIALRX_SUMD
-#define USE_TELEMETRY_HOTT
 #define USE_HOTT_TEXTMODE
 #define USE_34CHANNELS
 #define MAX_MIXER_PROFILE_COUNT 2
@@ -476,9 +358,7 @@
 #endif
 
 #if (MCU_FLASH_SIZE <= 512)
-    #define SKIP_CLI_COMMAND_HELP
-    #undef USE_SERIALRX_SPEKTRUM
-    #undef USE_TELEMETRY_SRXL
+#define SKIP_CLI_COMMAND_HELP
 #endif
 
 #ifndef USE_EZ_TUNE

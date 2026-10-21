@@ -77,12 +77,12 @@ region `FLASH' overflowed by XXXXX bytes
 - Target uses F411 or F722 (512KB flash) — F405 has 1MB and rarely overflows
 - Many USE_* features defined
 
-**Before doing anything manually:** `src/main/target/common.h` already gates
-a number of features globally by `MCU_FLASH_SIZE`, applied to every target
-automatically — e.g. `SKIP_CLI_COMMAND_HELP` and dropping
-`USE_SERIALRX_SPEKTRUM`/`USE_TELEMETRY_SRXL` for any target at or below
-512KB, and a larger feature set (MAVLink, SUMD, HOTT, geozones, etc.) gated
-on `MCU_FLASH_SIZE > 512`. Check whether the overflow persists after that
+**Before doing anything manually:** the shared headers in `src/main/target/`
+already gate a number of features globally by `MCU_FLASH_SIZE`, applied to
+every target automatically — `common.h` sets `SKIP_CLI_COMMAND_HELP` at or
+below 512KB and keeps geozones, FFPV and similar for larger flash;
+`common_build.h` has Spektrum, SUMD, MAVLink (and with it ADSB), HoTT, SIM,
+SRXL telemetry and auto transition only above 512KB. Check whether the overflow persists after that
 baseline before doing per-target manual pruning below — the automatic
 mechanism already covers the common case.
 

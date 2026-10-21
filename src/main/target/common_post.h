@@ -19,6 +19,60 @@
 
 #pragma once
 
+// The tags of common_cloud.h can be switched individually (cloud builds), so settle
+// here what cannot be built or used on its own.
+
+// A cloud build that asks for one of these RX protocols gets the telemetry it relies on.
+#if defined(CLOUD_BUILD)
+#if (defined(USE_SERIALRX_FPORT) || defined(USE_SERIALRX_FPORT2)) && !defined(USE_TELEMETRY_SMARTPORT)
+#define USE_TELEMETRY_SMARTPORT
+#endif
+#if defined(USE_SERIALRX_MAVLINK) && !defined(USE_TELEMETRY_MAVLINK)
+#define USE_TELEMETRY_MAVLINK
+#endif
+#endif
+
+// MAVLink RC is fed by the MAVLink telemetry parser
+#if !defined(USE_TELEMETRY_MAVLINK)
+#undef USE_SERIALRX_MAVLINK
+#endif
+
+// ADSB vehicles arrive in MAVLink messages only, and their positions need a GPS
+#if !defined(USE_TELEMETRY_MAVLINK) || !defined(USE_GPS)
+#undef USE_ADSB
+#endif
+
+// Telemetry that answers on the RX link has no port of its own and calls straight
+// into the RX driver. SRXL telemetry serves both the Spektrum (SRXL v1) and the SRXL2 driver.
+#if !defined(USE_SERIALRX_CRSF)
+#undef USE_TELEMETRY_CRSF
+#endif
+#if !defined(USE_SERIALRX_GHST)
+#undef USE_TELEMETRY_GHST
+#endif
+#if !defined(USE_SERIALRX_IBUS)
+#undef USE_TELEMETRY_IBUS
+#endif
+#if !defined(USE_SERIALRX_SBUS)
+#undef USE_TELEMETRY_SBUS2
+#endif
+#if !defined(USE_SERIALRX_JETIEXBUS)
+#undef USE_TELEMETRY_JETIEXBUS
+#endif
+#if !defined(USE_SERIALRX_SPEKTRUM) && !defined(USE_SERIALRX_SRXL2)
+#undef USE_TELEMETRY_SRXL
+#endif
+
+// MSP over telemetry is carried by CRSF or SmartPort only
+#if !defined(USE_TELEMETRY_CRSF) && !defined(USE_TELEMETRY_SMARTPORT)
+#undef USE_MSP_OVER_TELEMETRY
+#endif
+
+// The HoTT text mode display is driven by the HoTT telemetry
+#if !defined(USE_TELEMETRY_HOTT)
+#undef USE_HOTT_TEXTMODE
+#endif
+
 // MSP-over-MAVLink is independently removable from MAVLink targets that cannot
 // afford its reply buffer. Define DISABLE_MAVLINK_MSP_TUNNEL in a target to
 // retain normal MAVLink without the tunnel RAM/code cost.
@@ -150,17 +204,28 @@ extern uint8_t __config_end;
 
 #endif
 
-// Terrain keeps a sizeable grid cache in RAM, so restrict it to MCUs with enough of it.
-// MCU_RAM_SIZE is in KiB, defined per MCU next to MCU_FLASH_SIZE in cmake/.
-#if defined(USE_BARO) && defined(USE_SDCARD) && !defined(USE_TERRAIN) && (MCU_RAM_SIZE > 256)
-#define USE_TERRAIN
+// Terrain reads its grid from the SD card and needs a baro, however it was asked for.
+// Which MCUs have it by default is in common_build.h.
+#if defined(USE_TERRAIN) && !(defined(USE_BARO) && defined(USE_SDCARD))
+#undef USE_TERRAIN
+#endif
+
+#if defined(USE_TERRAIN)
 
 // number of grid blocks held in the RAM cache; each entry is a gridCache_t
-// wrapping one packed gridBlock_t (~1.1 KB), no longer the old 2048-byte block
+// wrapping one packed gridBlock_t (~1.1 KB), no longer the old 2048-byte block.
+// A target or a cloud build (-DTERRAIN_GRID_BLOCK_CACHE_SIZE=n) may set its own.
+#ifndef TERRAIN_GRID_BLOCK_CACHE_SIZE
 #if (MCU_RAM_SIZE >= 512)
 #define TERRAIN_GRID_BLOCK_CACHE_SIZE 8
 #else
 #define TERRAIN_GRID_BLOCK_CACHE_SIZE 4
+#endif
+#endif
+
+// the lookahead scan may touch cache size - 3 blocks per cycle (terrain_nav_hold.c)
+#if (TERRAIN_GRID_BLOCK_CACHE_SIZE < 4)
+#error "TERRAIN_GRID_BLOCK_CACHE_SIZE must be at least 4"
 #endif
 
 #endif

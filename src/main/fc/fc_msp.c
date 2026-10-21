@@ -2165,6 +2165,7 @@ static mspResult_e mspFcGeozoneVerteciesOutCommand(sbuf_t *dst, sbuf_t *src)
 }
 #endif
 
+#ifdef USE_PROGRAMMING_FRAMEWORK
 static mspResult_e mspFcLogicConditionCommand(sbuf_t *dst, sbuf_t *src) {
     const uint8_t idx = sbufReadU8(src);
     if (idx < MAX_LOGIC_CONDITIONS) {
@@ -2181,6 +2182,7 @@ static mspResult_e mspFcLogicConditionCommand(sbuf_t *dst, sbuf_t *src) {
         return MSP_RESULT_ERROR;
     }
 }
+#endif
 
 static void mspFcWaypointOutCommand(sbuf_t *dst, sbuf_t *src)
 {

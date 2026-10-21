@@ -328,7 +328,11 @@ bool vtxMspInit(void)
     vtxState.ready = false;
     vtxState.timeouts = 0;
     vtxState.updateReqMask = VTX_UPDATE_REQ_NONE;
+#ifdef USE_SERIALRX_CRSF
     vtxState.crsfTelemetryEnabled = crsfRxIsActive();
+#else
+    vtxState.crsfTelemetryEnabled = false;
+#endif
     vtxState.request.band =  vtxSettingsConfig()->band;
     vtxState.request.channel = vtxSettingsConfig()->channel;
     vtxState.request.freq = vtx58_Bandchan2Freq(vtxState.request.band, vtxState.request.channel);

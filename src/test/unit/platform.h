@@ -84,6 +84,11 @@ extern SysTick_Type *SysTick;
 #define WS2811_DMA_HANDLER_IDENTIFER 0
 
 #include "target/common.h"
+#ifdef CLOUD_BUILD
+#include "target/common_cloud.h"   // the list of tags, switches nothing on
+#else
+#include "target/common_build.h"
+#endif
 #include "target.h"
 
 #define FAST_CODE 

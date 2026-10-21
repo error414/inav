@@ -37,6 +37,14 @@ extern bool srxlEnabled;
 void spektrumBind(rxConfig_t *rxConfig);
 bool spektrumInit(const rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig);
 
+#if defined(USE_SERIALRX_SPEKTRUM)
 bool srxlTelemetryBufferEmpty(void);
 void srxlRxWriteTelemetryData(const void *data, int len);
 bool srxlRxIsActive(void);
+#else
+// SRXL telemetry is also built for SRXL2 alone; without the Spektrum driver
+// its SRXL v1 path is never active.
+static inline bool srxlTelemetryBufferEmpty(void) { return false; }
+static inline void srxlRxWriteTelemetryData(const void *data, int len) { (void)data; (void)len; }
+static inline bool srxlRxIsActive(void) { return false; }
+#endif

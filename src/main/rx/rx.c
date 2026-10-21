@@ -251,6 +251,7 @@ bool serialRxInit(const rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig
         break;
 #endif
     default:
+        UNUSED(rxRuntimeConfig);
         enabled = false;
         break;
     }

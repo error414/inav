@@ -67,8 +67,6 @@
 
 // *********** Pitot / airspeed, rangefinder, temp (external I2C) ***********
 #define USE_PITOT
-#define USE_PITOT_MS4525
-#define USE_PITOT_DLVR
 #define PITOT_I2C_BUS                   DEFAULT_I2C_BUS
 
 #define USE_RANGEFINDER

@@ -117,6 +117,8 @@ static bool opflowDetect(opflowDev_t * dev, uint8_t opflowHardwareToUse)
         case OPFLOW_NONE:
             opflowHardware = OPFLOW_NONE;
             break;
+        default:
+            UNUSED(dev);
     }
 
     if (opflowHardware == OPFLOW_NONE) {

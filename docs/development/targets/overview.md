@@ -139,8 +139,9 @@ STM32F4/F7 targets are **CRITICALLY FLASH-LIMITED**:
 - F411/F722 with 512KB → Very tight (~500KB usable)
 - F405 with 1MB, F745/H743 with 1-2MB → Comfortable
 
-`src/main/target/common.h` already gates a number of features globally by
-`MCU_FLASH_SIZE`, applied automatically to every target — see
+`src/main/target/common.h` and `common_build.h` already
+gate a number of features globally by `MCU_FLASH_SIZE`, applied automatically
+to every target — see
 `common-issues.md`'s Flash Size Issues section for what that baseline
 already covers before doing any manual per-target pruning.
 

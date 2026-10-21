@@ -225,9 +225,11 @@ static bool handleIncoming_TUNNEL(uint8_t ingressPortIndex)
 #endif
 
 static bool handleIncoming_RC_CHANNELS_OVERRIDE(void) {
+#ifdef USE_SERIALRX_MAVLINK
     mavlink_rc_channels_override_t msg;
     mavlink_msg_rc_channels_override_decode(&mavlinkContext.recvMsg, &msg);
     mavlinkRxHandleMessage(&msg);
+#endif
     return true;
 }
 

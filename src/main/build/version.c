@@ -22,3 +22,8 @@ const char * const compilerVersion = __VERSION__;
 const char * const shortGitRevision = __REVISION__;
 const char * const buildDate = __DATE__;
 const char * const buildTime = __TIME__;
+
+#ifdef CLOUD_HASH
+// identifies the cloud build request (-DCLOUD_HASH=xxxxxxxx), shown by the CLI status command
+const char * const cloudHash = STR(CLOUD_HASH);
+#endif

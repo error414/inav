@@ -84,6 +84,11 @@ typedef enum
 #endif
 
 #include "target/common.h"
+#ifdef CLOUD_BUILD
+#include "target/common_cloud.h"   // the list of tags, switches nothing on
+#else
+#include "target/common_build.h"
+#endif
 #include "target.h"
 #include "target/sanity_check.h"
 #include "target/common_post.h"
