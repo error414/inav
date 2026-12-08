@@ -3,8 +3,8 @@
 How a driver starts an I2C transfer without waiting for it, how the platform
 drivers carry it to the end, and what happens when it fails. This document
 covers the bus layer, the barometer and the compass, the first sensors
-converted to it. The other sensor layers (pitot, rangefinder) follow in
-later changes.
+converted to it, and the VL53L0X rangefinder. The pitot and the other
+rangefinders follow in later changes.
 
 ## Why
 
@@ -173,6 +173,36 @@ Converted so far: QMC5883L and QMC5883P, two transfers per sample. The status
 byte is read first; the six data bytes only when `DRDY` confirms a fresh
 sample, otherwise `read()` reports the miss as before. A sample costs three
 task runs about 1 ms apart, then the task sleeps for the rest of the period.
+
+## Rangefinder (`sensors/rangefinder.c`, `drivers/rangefinder/rangefinder.h`)
+
+A rangefinder driver keeps its whole measurement cycle in `update()`. A
+driver that works with non-blocking transfers sets `updatePending` in its
+`rangefinderDev_t` while it is in the middle of one; `rangefinderUpdate()`
+then asks the scheduler for the next call after 1 ms
+(`RANGEFINDER_UPDATE_RETRY_US`) instead of the driver's `delayMs`. `read()`
+returns `RANGEFINDER_NO_NEW_DATA` on those runs, so the position estimator is
+fed only when a new range arrived. Drivers that never set the flag run
+exactly as before.
+
+Converted so far:
+
+* **VL53L0X**: single-shot mode, one transfer per `update()` call. The eight
+  register writes that start a measurement go out one per call, followed by
+  a read of `SYSRANGE_START` and of the interrupt status. While the sensor
+  is still measuring the driver clears `updatePending` and asks again at the
+  regular 33 ms period, as before; once the status reports a result it reads
+  the two range bytes and clears the interrupt, again one transfer per call.
+  The next measurement starts on the following regular period. A start
+  refused because another device holds the bus is retried on the next call
+  with the same step. A failed transfer (NACK, bus error) reports
+  `RANGEFINDER_HARDWARE_FAILURE` and starts the cycle over on the next
+  period. Detection and the initialisation with its reference calibrations
+  stay blocking.
+
+  Note the cadence: the blocking cycle spent at least three task periods on
+  a sample (start, wait, read), about 100 ms. The start sequence now takes
+  about 10 ms, so a sample is ready after one or two periods.
 
 ## Converting a driver
 
