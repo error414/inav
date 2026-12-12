@@ -497,7 +497,14 @@ bool i2cWriteBufferStart(I2CDevice device, uint8_t addr_, uint8_t reg_, uint8_t 
 
 bool i2cWriteStart(I2CDevice device, uint8_t addr_, uint8_t reg_, uint8_t data, bool allowRawAccess)
 {
-    if (!i2cIsValidDevice(device) || busState[device].busy) {
+    if (!i2cIsValidDevice(device)) {
+        return false;
+    }
+
+    // A pending reset clears the whole state: it has to run before txByte is stored, not in i2cStartTransfer() after it
+    i2cServiceReset(device);
+
+    if (busState[device].busy) {
         return false;   // don't touch txByte while it may still be going out
     }
 
