@@ -69,18 +69,28 @@ void ioPortExpanderSync(void)
         ioPortExpanderState.writePending = false;
 
         if (error) {
-            ioPortExpanderState.shouldSync = true;
+            ioPortExpanderState.shouldRetry = true;
         }
     }
 
-    if (ioPortExpanderState.shouldSync) {
-        const bool started = pcf8574WriteStart(ioPortExpanderState.state);
-
-        // A refused start (bus busy) is retried on the next run
-        if (started) {
-            ioPortExpanderState.writePending = true;
-            ioPortExpanderState.shouldSync = false;
+    // A value that did not get out goes first and the current state follows on the next pass. Sending the current
+    // state instead would lose a state that lasts one pass only: by the retry the port is back at the value the chip
+    // still has and the pulse never shows on the pin
+    if (!ioPortExpanderState.shouldRetry) {
+        if (!ioPortExpanderState.shouldSync) {
+            return;
         }
+
+        ioPortExpanderState.outState = ioPortExpanderState.state;
+        ioPortExpanderState.shouldSync = false;
+    }
+
+    // A refused start (bus busy) is retried on the next pass
+    if (pcf8574WriteStart(ioPortExpanderState.outState)) {
+        ioPortExpanderState.writePending = true;
+        ioPortExpanderState.shouldRetry = false;
+    } else {
+        ioPortExpanderState.shouldRetry = true;
     }
 }
 
