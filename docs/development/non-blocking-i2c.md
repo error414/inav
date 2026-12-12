@@ -183,10 +183,11 @@ task runs about 1 ms apart, then the task sleeps for the rest of the period.
 The PCF8574 is detected at boot with one blocking write that sets all pins
 to OFF. The port is never read: the driver keeps the value it last wrote.
 
-`ioPortExpanderSet()` raises `shouldSync` only when the port value really
-changes. `ioPortExpanderSync()` runs at the end of every logic condition
-pass, starts a `busWriteStart()` when the flag is set and picks up the
-outcome on the next pass. A value that changes while a write is on the bus
+`ioPortExpanderSet()` only keeps the wanted port value. `ioPortExpanderSync()`
+runs at the end of every logic condition pass, starts a `busWriteStart()`
+when that value differs from the last one written and picks up the outcome
+on the next pass. Changes that cancel out within a pass (two conditions
+flipping a pin there and back) cause no write. A value that changes while a write is on the bus
 goes out with the following write.
 
 A write takes a copy of the port value (`outState`). When its start is

@@ -35,6 +35,7 @@ void ioPortExpanderInit(void)
 {
     // All ports OFF; the write is also the detection
     ioPortExpanderState.state = 0x00;
+    ioPortExpanderState.outState = ioPortExpanderState.state;
     ioPortExpanderState.active = pcf8574Init(ioPortExpanderState.state);
 }
 
@@ -44,12 +45,11 @@ void ioPortExpanderSet(uint8_t pin, uint8_t value)
         return;
     }
 
-    const uint8_t newState = value ? (ioPortExpanderState.state | (1U << pin)) : (ioPortExpanderState.state & ~(1U << pin));
-
-    // Write only when the port really changes, an active logic condition sets the same value on every pass
-    if (newState != ioPortExpanderState.state) {
-        ioPortExpanderState.state = newState;
-        ioPortExpanderState.shouldSync = true;
+    // Only the wanted value is kept here, ioPortExpanderSync() decides about the write
+    if (value) {
+        ioPortExpanderState.state |= (1U << pin);
+    } else {
+        ioPortExpanderState.state &= ~(1U << pin);
     }
 }
 
@@ -77,12 +77,13 @@ void ioPortExpanderSync(void)
     // state instead would lose a state that lasts one pass only: by the retry the port is back at the value the chip
     // still has and the pulse never shows on the pin
     if (!ioPortExpanderState.shouldRetry) {
-        if (!ioPortExpanderState.shouldSync) {
+        // Write only when the port differs from what the chip has at the end of the pass: active logic conditions set
+        // their value on every pass and two of them may flip a pin there and back
+        if (ioPortExpanderState.state == ioPortExpanderState.outState) {
             return;
         }
 
         ioPortExpanderState.outState = ioPortExpanderState.state;
-        ioPortExpanderState.shouldSync = false;
     }
 
     // A refused start (bus busy) is retried on the next pass

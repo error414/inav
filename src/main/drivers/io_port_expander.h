@@ -29,9 +29,8 @@
 typedef struct ioPortExpanderState_s {
     uint8_t active;
     uint8_t state;
-    uint8_t shouldSync;     // state changed and has not been taken for a write yet
     uint8_t writePending;   // a write is on the bus
-    uint8_t outState;       // port value of the write on the bus, or of the one that has to be repeated
+    uint8_t outState;       // port value last taken for a write: on the chip, on the bus or waiting to be repeated
     uint8_t shouldRetry;    // outState did not get out: the start was refused or the write failed
 } ioPortExpanderState_t;
 
