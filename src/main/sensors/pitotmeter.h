@@ -72,10 +72,10 @@ extern pitot_t pitot;
 bool pitotInit(void);
 bool pitotIsCalibrationComplete(void);
 void pitotStartCalibration(void);
-uint32_t pitotUpdate(bool *newSampleReady);   // returns the delay until the next call [us], *newSampleReady is set when the airspeed was recomputed
+uint32_t pitotUpdate(void);   // returns the delay until the next call [us]
 float getAirspeedEstimate(void);
 bool pitotIsHealthy(void);
-bool pitotGetValidForAirspeed(void);
-bool pitotHasFailed(void);
+bool pitotIsValidForAirspeed(bool requireAccuratePitot);
+bool pitotHardwareHasFailed(void);
 
 #endif

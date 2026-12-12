@@ -186,10 +186,8 @@ never triggered (NACK, or another device held the bus at that moment) shows
 up as a stale or zero reading that `get()` rejects, as a NACKed trigger did
 before. `pitotUpdate()` returns the delay until its next call, 1 ms while a
 transfer is on the bus and the regular 20 ms period once the sample was
-handled, and tells the task whether the airspeed was recomputed, so the
-position estimator is fed only on new samples. Drivers without `readStart`
-keep their blocking `get()`; the MSP, ADC, fake and virtual pitots need no
-change.
+handled. Drivers without `readStart` keep their blocking `get()`; the MSP,
+ADC, fake and virtual pitots need no change.
 
 Converted so far:
 

@@ -142,10 +142,9 @@ extern "C" {
 
 class PitotAsyncRead : public ::testing::Test {
 protected:
-    bool newSampleReady = false;
     uint32_t period = 0;
 
-    void tick() { fakeMillis += 20; period = pitotUpdate(&newSampleReady); }
+    void tick() { fakeMillis += 20; period = pitotUpdate(); }
 
     void SetUp() override {
         memset(&gpsSol, 0, sizeof(gpsSol));
@@ -192,30 +191,27 @@ TEST_F(PitotAsyncRead, SampleIsParsedAfterTheLastTransferCompletes) {
     EXPECT_EQ(1, readStartCalls);
     EXPECT_TRUE(lastFirstStep);
     EXPECT_EQ(0, getCalls);
-    EXPECT_FALSE(newSampleReady);
     EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // on the bus: nothing else is started
     EXPECT_EQ(1, readStartCalls);
-    EXPECT_FALSE(newSampleReady);
     EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // first transfer done, second one started
     EXPECT_EQ(2, readStartCalls);
     EXPECT_FALSE(lastFirstStep);
     EXPECT_EQ(0, getCalls);
-    EXPECT_FALSE(newSampleReady);
+    EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // on the bus
     EXPECT_EQ(0, getCalls);
-    EXPECT_FALSE(newSampleReady);
+    EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // last transfer done: parsed, healthy, next measurement triggered, regular period
     EXPECT_EQ(1, getCalls);
     EXPECT_EQ(2, startCalls);
     EXPECT_EQ(2, readStartCalls);
     EXPECT_EQ(fakeMillis, pitot.lastSeenHealthyMs);
-    EXPECT_TRUE(newSampleReady);
     EXPECT_EQ(PITOT_UPDATE_PERIOD_US, period);
 }
 
@@ -226,12 +222,12 @@ TEST_F(PitotAsyncRead, SingleTransferSampleIsParsedWhenItCompletes) {
     tick();     // on the bus
     EXPECT_EQ(1, readStartCalls);
     EXPECT_EQ(0, getCalls);
-    EXPECT_FALSE(newSampleReady);
+    EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // done: parsed without another readStart()
     EXPECT_EQ(1, readStartCalls);
     EXPECT_EQ(1, getCalls);
-    EXPECT_TRUE(newSampleReady);
+    EXPECT_EQ(PITOT_UPDATE_PERIOD_US, period);
 }
 
 TEST_F(PitotAsyncRead, FailedTransferDropsTheSampleAndStartsOver) {
@@ -259,13 +255,12 @@ TEST_F(PitotAsyncRead, BusyBusIsRetriedWithoutStartingTheSample) {
     tick();     // readStart() could not start anything
     EXPECT_EQ(1, readStartCalls);
     EXPECT_TRUE(lastFirstStep);
-    EXPECT_FALSE(newSampleReady);
     EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     tick();     // tried again, still from the first step
     EXPECT_EQ(2, readStartCalls);
     EXPECT_TRUE(lastFirstStep);
-    EXPECT_FALSE(newSampleReady);
+    EXPECT_EQ(PITOT_READ_RETRY_US, period);
 
     fakeBusTaken = false;
     finishSample();
