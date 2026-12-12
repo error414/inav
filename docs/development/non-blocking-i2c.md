@@ -198,6 +198,12 @@ retry the port is back at the value the chip still has, and the pulse never
 reaches the pin. Only one value is kept, further changes made while it waits
 merge into the latest state.
 
+The repeat is limited to `IO_PORT_EXPANDER_RETRY_MAX_AGE` passes after the
+value was taken. Once the bus stays blocked for longer, the old value is
+dropped and the current state is written instead, so a pulse that was
+commanded and withdrawn long ago does not show up on the pin when the bus
+comes back.
+
 The chip has no registers, so the device is registered with
 `DEVFLAGS_USE_RAW_REGISTERS` and every transfer is one raw byte.
 

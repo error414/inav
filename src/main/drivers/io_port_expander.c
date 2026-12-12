@@ -59,6 +59,13 @@ void ioPortExpanderSync(void)
         return;
     }
 
+    // Passes since outState was taken, counted while it is on the bus or waiting. Saturates: past the limit the current
+    // state is taken on every pass anyway
+    if ((ioPortExpanderState.writePending || ioPortExpanderState.shouldRetry)
+            && ioPortExpanderState.outAge < IO_PORT_EXPANDER_RETRY_MAX_AGE) {
+        ioPortExpanderState.outAge++;
+    }
+
     if (ioPortExpanderState.writePending) {
         bool error;
 
@@ -73,10 +80,17 @@ void ioPortExpanderSync(void)
         }
     }
 
-    // A value that did not get out goes first and the current state follows on the next pass. Sending the current
-    // state instead would lose a state that lasts one pass only: by the retry the port is back at the value the chip
-    // still has and the pulse never shows on the pin
-    if (!ioPortExpanderState.shouldRetry) {
+    if (ioPortExpanderState.shouldRetry) {
+        // A value that did not get out goes first and the current state follows on the next pass. Sending the current
+        // state instead would lose a state that lasts one pass only: by the retry the port is back at the value the
+        // chip still has and the pulse never shows on the pin.
+        // Only while the value is fresh though: after a bus that stayed blocked for long the conditions have moved
+        // on, and a pulse showing up that late does more harm than a lost one. The current state goes out then, even
+        // if it equals the old value - what the chip has after a failed write is not known
+        if (ioPortExpanderState.outAge >= IO_PORT_EXPANDER_RETRY_MAX_AGE) {
+            ioPortExpanderState.outState = ioPortExpanderState.state;
+        }
+    } else {
         // Write only when the port differs from what the chip has at the end of the pass: active logic conditions set
         // their value on every pass and two of them may flip a pin there and back
         if (ioPortExpanderState.state == ioPortExpanderState.outState) {
@@ -84,6 +98,7 @@ void ioPortExpanderSync(void)
         }
 
         ioPortExpanderState.outState = ioPortExpanderState.state;
+        ioPortExpanderState.outAge = 0;
     }
 
     // A refused start (bus busy) is retried on the next pass
