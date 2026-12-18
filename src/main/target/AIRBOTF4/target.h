@@ -49,7 +49,6 @@
 #define USE_BARO_BMP280
 #define USE_BARO_MS5611
 
-#define USE_PITOT_ADC
 #define PITOT_I2C_BUS           BUS_I2C2
 #define TEMPERATURE_I2C_BUS     BUS_I2C2
 

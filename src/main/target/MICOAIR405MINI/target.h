@@ -113,9 +113,7 @@
 
 // *************** ENABLE OPTICAL FLOW & RANGEFINDER *****************************
 #define USE_RANGEFINDER
-#define USE_RANGEFINDER_MSP
 #define USE_OPFLOW
-#define USE_OPFLOW_MSP
 
 // *************** ADC *****************************
 #define USE_ADC

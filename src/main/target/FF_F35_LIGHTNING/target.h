@@ -117,7 +117,6 @@
 #define CURRENT_METER_ADC_CHANNEL       ADC_CHN_2
 #define VBAT_ADC_CHANNEL                ADC_CHN_3
 
-#define USE_PITOT_MS4525
 #define PITOT_I2C_BUS           BUS_I2C1
 
 #define TEMPERATURE_I2C_BUS     BUS_I2C1

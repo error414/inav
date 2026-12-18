@@ -126,9 +126,12 @@
 #ifndef USE_PITOT
 #define USE_PITOT
 #endif
+// Cloud builds pick the airspeed sensor drivers with -DUSE_PITOT_xxx
+#ifndef CLOUD_BUILD
 #ifndef USE_PITOT_ADC
 #define USE_PITOT_ADC
 #endif
+#endif // CLOUD_BUILD
 
 #ifndef USE_DYNAMIC_FILTERS
 #define USE_DYNAMIC_FILTERS
@@ -150,6 +153,9 @@
 #ifndef USE_RANGEFINDER
 #define USE_RANGEFINDER
 #endif
+// Cloud builds (-DCLOUD_BUILD) leave the individual drivers off and enable the
+// requested ones by passing -DUSE_RANGEFINDER_xxx to the compiler.
+#ifndef CLOUD_BUILD
 #ifndef USE_RANGEFINDER_MSP
 #define USE_RANGEFINDER_MSP
 #endif
@@ -177,22 +183,27 @@
 #ifndef USE_RANGEFINDER_NANORADAR
 #define USE_RANGEFINDER_NANORADAR
 #endif
+#endif // CLOUD_BUILD
 
 // Allow default optic flow boards
 #ifndef USE_OPFLOW
 #define USE_OPFLOW
 #endif
+// Cloud builds pick the optic flow drivers the same way, with -DUSE_OPFLOW_xxx
+#ifndef CLOUD_BUILD
 #ifndef USE_OPFLOW_CXOF
 #define USE_OPFLOW_CXOF
 #endif
 #ifndef USE_OPFLOW_MSP
 #define USE_OPFLOW_MSP
 #endif
+#endif // CLOUD_BUILD
 
 // Allow default airspeed sensors
 #ifndef USE_PITOT
 #define USE_PITOT
 #endif
+#ifndef CLOUD_BUILD
 #ifndef USE_PITOT_MS4525
 #define USE_PITOT_MS4525
 #endif
@@ -205,6 +216,7 @@
 #ifndef USE_PITOT_DLVR
 #define USE_PITOT_DLVR
 #endif
+#endif // CLOUD_BUILD
 
 #ifndef USE_1WIRE
 #define USE_1WIRE
@@ -393,9 +405,11 @@
 #ifndef USE_SIMULATOR
 #define USE_SIMULATOR
 #endif
+#ifndef CLOUD_BUILD
 #ifndef USE_PITOT_VIRTUAL
 #define USE_PITOT_VIRTUAL
 #endif
+#endif // CLOUD_BUILD
 #ifndef USE_FAKE_BATT_SENSOR
 #define USE_FAKE_BATT_SENSOR
 #endif

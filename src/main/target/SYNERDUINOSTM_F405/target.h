@@ -156,7 +156,6 @@
 #define TEMPERATURE_I2C_BUS     BUS_I2C2
 // *************** I2C RANGE*****************************
 #define USE_RANGEFINDER
-#define USE_RANGEFINDER_MSP
 #define RANGEFINDER_I2C_BUS     BUS_I2C2
 
 

@@ -92,7 +92,6 @@
 
 // INAV Navigation: Rangefinder support
 #define USE_RANGEFINDER
-#define USE_RANGEFINDER_MSP
 #define RANGEFINDER_I2C_BUS     DEFAULT_I2C_BUS
 
 // *************** UART *****************************

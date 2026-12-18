@@ -19,32 +19,6 @@
 
 #pragma once
 
-// Cloud builds start with these optional features off and enable them through
-// CLOUD_USE_* flags. A separate name is needed because a plain -DUSE_* cannot be
-// told apart from the default set by common.h or target.h. Kept before any
-// derivation below so nothing is derived from a feature that gets removed.
-#ifdef CLOUD_BUILD
-#ifndef CLOUD_USE_LED_STRIP
-#undef USE_LED_STRIP
-#endif
-#ifndef CLOUD_USE_ADSB
-#undef USE_ADSB
-#endif
-#ifndef CLOUD_USE_PROGRAMMING_FRAMEWORK
-#undef USE_PROGRAMMING_FRAMEWORK
-#endif
-#ifndef CLOUD_USE_FW_AUTOLAND
-#undef USE_FW_AUTOLAND
-#endif
-#ifndef CLOUD_USE_SERVO_SBUS
-#undef USE_SERVO_SBUS
-#endif
-#ifdef CLOUD_NAV_MAX_WAYPOINTS
-#undef NAV_MAX_WAYPOINTS
-#define NAV_MAX_WAYPOINTS CLOUD_NAV_MAX_WAYPOINTS
-#endif
-#endif
-
 // MSP-over-MAVLink is independently removable from MAVLink targets that cannot
 // afford its reply buffer. Define DISABLE_MAVLINK_MSP_TUNNEL in a target to
 // retain normal MAVLink without the tunnel RAM/code cost.
@@ -178,22 +152,9 @@ extern uint8_t __config_end;
 
 // Terrain keeps a sizeable grid cache in RAM, so restrict it to MCUs with enough of it.
 // MCU_RAM_SIZE is in KiB, defined per MCU next to MCU_FLASH_SIZE in cmake/.
-// Cloud builds skip the RAM threshold: whoever asks for terrain on a board with
-// an SD card gets it and picks the cache size themselves.
-#if defined(CLOUD_BUILD)
-#undef USE_TERRAIN
-#if defined(CLOUD_USE_TERRAIN) && defined(USE_BARO) && defined(USE_SDCARD)
+#if defined(USE_BARO) && defined(USE_SDCARD) && !defined(USE_TERRAIN) && (MCU_RAM_SIZE > 256)
 #define USE_TERRAIN
-#endif
-#ifdef CLOUD_TERRAIN_GRID_BLOCK_CACHE_SIZE
-#undef TERRAIN_GRID_BLOCK_CACHE_SIZE
-#define TERRAIN_GRID_BLOCK_CACHE_SIZE CLOUD_TERRAIN_GRID_BLOCK_CACHE_SIZE
-#endif
-#elif defined(USE_BARO) && defined(USE_SDCARD) && !defined(USE_TERRAIN) && (MCU_RAM_SIZE > 256)
-#define USE_TERRAIN
-#endif
 
-#if defined(USE_TERRAIN) && !defined(TERRAIN_GRID_BLOCK_CACHE_SIZE)
 // number of grid blocks held in the RAM cache; each entry is a gridCache_t
 // wrapping one packed gridBlock_t (~1.1 KB), no longer the old 2048-byte block
 #if (MCU_RAM_SIZE >= 512)

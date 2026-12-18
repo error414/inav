@@ -160,9 +160,7 @@
 
 /*** Optical Flow & Lidar ***/
 #define USE_RANGEFINDER
-#define USE_RANGEFINDER_MSP
 #define USE_OPFLOW
-#define USE_OPFLOW_MSP
 
 /*** Misc ***/
 #define TARGET_IO_PORTA         0xffff
