@@ -52,21 +52,22 @@ extern uint8_t __config_end;
 
 #endif
 
-// Moving an I2C device to another bus only makes sense with at least two buses
-#if defined(USE_I2C) && defined(ALLOW_I2C_SET_BY_USER) && !defined(SITL_BUILD) && (defined(USE_I2C_DEVICE_1) + defined(USE_I2C_DEVICE_2) + defined(USE_I2C_DEVICE_3) + defined(USE_I2C_DEVICE_4) >= 2)
+// The user may change the I2C bus and address of a device family
+#if defined(USE_I2C) && !defined(SITL_BUILD)
 #define USE_I2C_DEVICE_CONFIG
+
+// Moving an I2C device to another bus only makes sense with at least two buses
+#if (defined(USE_I2C_DEVICE_1) + defined(USE_I2C_DEVICE_2) + defined(USE_I2C_DEVICE_3) + defined(USE_I2C_DEVICE_4) >= 2)
+#define USE_I2C_DEVICE_BUS_CONFIG
+#endif
 #endif
 
 // Compile INA226 support for every target with a usable hardware I2C bus.
 #if defined(USE_I2C) && defined(DEFAULT_I2C_BUS)
 #define USE_INA226
 
-#ifndef BATTERY_I2C_BUS
-#define BATTERY_I2C_BUS DEFAULT_I2C_BUS
-#endif
-
-#ifndef INA226_I2C_ADDRESS
-#define INA226_I2C_ADDRESS 0x40
+#ifndef CURRENT_METER_I2C_BUS
+#define CURRENT_METER_I2C_BUS DEFAULT_I2C_BUS
 #endif
 #endif
 

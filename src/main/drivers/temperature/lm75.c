@@ -63,7 +63,7 @@ bool lm75Detect(temperatureDev_t *tempDev, uint8_t partialAddress)
 {
     if (partialAddress > 7)  return false; // invalid address
 
-    tempDev->busDev = busDeviceInit(BUSTYPE_I2C, DEVHW_LM75_0 + partialAddress, 0, OWNER_TEMPERATURE);
+    tempDev->busDev = busDeviceInit(BUSTYPE_I2C, DEVHW_LM75, partialAddress, OWNER_TEMPERATURE);
     if (tempDev->busDev == NULL) {
         return false;
     }

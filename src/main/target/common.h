@@ -48,11 +48,6 @@
 
 #define I2C1_OVERCLOCK false
 #define I2C2_OVERCLOCK false
-
-// The user may move the I2C devices of a family (baro, mag, ...) to another I2C bus.
-// Targets that register bus devices on their own #undef it in target.h
-#define ALLOW_I2C_SET_BY_USER
-
 #ifndef USE_I2C_PULLUP
 #define USE_I2C_PULLUP          // Enable built-in pullups on all boards in case external ones are too week
 #endif

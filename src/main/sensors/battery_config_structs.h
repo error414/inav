@@ -78,7 +78,6 @@ typedef struct batteryMetersConfig_s {
 #ifdef USE_INA226
     struct {
         uint32_t shuntResistanceMicroOhm;
-        uint8_t i2cAddress;              // 7-bit I2C address
     } ina226;
 #endif
 

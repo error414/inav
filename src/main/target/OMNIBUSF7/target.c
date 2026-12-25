@@ -28,10 +28,6 @@ BUSDEV_REGISTER_SPI_TAG(busdev_mpu6500, DEVHW_MPU6500,  MPU6500_SPI_BUS,    MPU6
 
 BUSDEV_REGISTER_SPI(    busdev_bmp280,  DEVHW_BMP280,   BMP280_SPI_BUS,     BMP280_CS_PIN,  NONE,                   DEVFLAGS_NONE,  0);
 
-BUSDEV_REGISTER_I2C(    busdev_hmc5883, DEVHW_HMC5883,  MAG_I2C_BUS,        0x1E,           NONE,                   DEVFLAGS_NONE,  0);
-BUSDEV_REGISTER_I2C(    busdev_qmc5883, DEVHW_QMC5883,  MAG_I2C_BUS,        0x0D,           NONE,                   DEVFLAGS_NONE,  0);
-BUSDEV_REGISTER_I2C(    busdev_mag3110, DEVHW_MAG3110,  MAG_I2C_BUS,        0x0E,           NONE,                   DEVFLAGS_NONE,  0);
-
 BUSDEV_REGISTER_SPI(    busdev_max7456, DEVHW_MAX7456,  MAX7456_SPI_BUS,    MAX7456_CS_PIN, NONE,                   DEVFLAGS_USE_RAW_REGISTERS,  0);
 
 timerHardware_t timerHardware[] = {

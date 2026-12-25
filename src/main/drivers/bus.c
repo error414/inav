@@ -33,6 +33,8 @@
 #include "drivers/i2c_device_config.h"
 #include "drivers/io.h"
 
+#include "target/common_i2c_devices.h"
+
 #define BUSDEV_MAX_DEVICES 16
 
 #ifdef USE_SPI
@@ -54,9 +56,6 @@ static void busDevPreInit(const busDeviceDescriptor_t * descriptor)
         case BUSTYPE_NONE:
             break;
 
-        case BUSTYPE_I2C:
-            break;
-
         case BUSTYPE_SPI:
 #ifdef USE_SPI
             busDevPreInit_SPI(descriptor);
@@ -74,22 +73,6 @@ void busInit(void)
     }
 #endif
 }
-
-#ifdef USE_I2C
-static bool busDevInit_I2C(busDevice_t * dev, const busDeviceDescriptor_t * descriptor, resourceOwner_e owner)
-{
-    dev->busType = descriptor->busType;
-    dev->irqPin = IOGetByTag(descriptor->irqPin);
-#ifdef USE_I2C_DEVICE_CONFIG
-    dev->busdev.i2c.i2cBus = i2cDeviceConfigBus(owner, descriptor->busdev.i2c.i2cBus);
-#else
-    UNUSED(owner);
-    dev->busdev.i2c.i2cBus = descriptor->busdev.i2c.i2cBus;
-#endif
-    dev->busdev.i2c.address = descriptor->busdev.i2c.address;
-    return true;
-}
-#endif
 
 #ifdef USE_SPI
 static bool busDevInit_SPI(busDevice_t * dev, const busDeviceDescriptor_t * descriptor, resourceOwner_e owner)
@@ -113,7 +96,10 @@ static bool busDevInit_SPI(busDevice_t * dev, const busDeviceDescriptor_t * desc
 
 void busDeviceDeInit(busDevice_t * dev)
 {
-    busDevPreInit(dev->descriptorPtr);
+    // An I2C device has no descriptor, nothing to pre-initialize
+    if (dev->descriptorPtr) {
+        busDevPreInit(dev->descriptorPtr);
+    }
     dev->descriptorPtr = NULL;
     dev->busType = BUSTYPE_NONE;
 }
@@ -125,9 +111,21 @@ busDevice_t * busDeviceInit(busType_e bus, devHardwareType_e hw, uint8_t tag, re
     UNUSED(bus);
     UNUSED(hw);
     UNUSED(tag);
-#else       
+#else
 
-    for (const busDeviceDescriptor_t * descriptor = __busdev_registry_start; (descriptor) < __busdev_registry_end; descriptor++) {
+#ifdef USE_I2C_DEVICE_CONFIG
+    // The user wants the devices of the family on I2C only, the board descriptors are skipped
+    const busDeviceDescriptor_t * const registryEnd = i2cDeviceConfigI2COnly(owner) ? __busdev_registry_start : __busdev_registry_end;
+#else
+    const busDeviceDescriptor_t * const registryEnd = __busdev_registry_end;
+#endif
+    bool boardHasChip = false;
+
+    for (const busDeviceDescriptor_t * descriptor = __busdev_registry_start; descriptor < registryEnd; descriptor++) {
+        if (hw == descriptor->devHwType && descriptor->tag == 0) {
+            boardHasChip = true;
+        }
+
         if (hw == descriptor->devHwType && (bus == descriptor->busType || bus == BUSTYPE_ANY) && (tag == descriptor->tag)) {
             // We have a candidate - initialize device context memory
             busDevice_t * dev = descriptor->devicePtr;
@@ -143,18 +141,6 @@ busDevice_t * busDeviceInit(busType_e bus, devHardwareType_e hw, uint8_t tag, re
                     default:
                     case BUSTYPE_NONE:
                         return NULL;
-
-                    case BUSTYPE_I2C:
-#ifdef USE_I2C
-                        if (!busDevInit_I2C(dev, descriptor, owner)) {
-                            busDeviceDeInit(dev);
-                            return NULL;
-                        }
-                        break;
-#else
-                        busDeviceDeInit(dev);
-                        return NULL;
-#endif
 
                     case BUSTYPE_SPI:
 #ifdef USE_SPI
@@ -176,6 +162,21 @@ busDevice_t * busDeviceInit(busType_e bus, devHardwareType_e hw, uint8_t tag, re
             }
         }
     }
+
+#ifdef USE_I2C
+    // A chip the board has on SPI is not looked for on I2C under its other tags: they are
+    // the other I2C addresses of the same chip (DPS310 0x77), not a second chip
+    if (tag > 0 && boardHasChip) {
+        return NULL;
+    }
+
+    // The I2C devices have no descriptor, bus and address come from the I2C device table
+    if (bus == BUSTYPE_ANY || bus == BUSTYPE_I2C) {
+        return i2cDeviceTableInit(hw, tag, owner);
+    }
+#else
+    UNUSED(boardHasChip);
+#endif
 #endif
     return NULL;
 }

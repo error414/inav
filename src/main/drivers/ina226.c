@@ -80,9 +80,9 @@ bool ina226Detect(ina226Dev_t *dev)
         && (dieId & INA226_DIE_ID_MASK) == INA226_DIE_ID;
 }
 
-bool ina226Init(ina226Dev_t *dev, uint8_t i2cAddress)
+bool ina226Init(ina226Dev_t *dev)
 {
-    if (!dev || i2cAddress < 0x40 || i2cAddress > 0x4F) {
+    if (!dev) {
         return false;
     }
 
@@ -92,9 +92,10 @@ bool ina226Init(ina226Dev_t *dev, uint8_t i2cAddress)
         return false;
     }
 
-    dev->busDev->busdev.i2c.address = i2cAddress;
+    // current_meter_i2c_address accepts any 7-bit address, do not probe a device that cannot be an INA226
+    const uint8_t i2cAddress = dev->busDev->busdev.i2c.address;
 
-    if (!ina226Detect(dev)) {
+    if (i2cAddress < INA226_I2C_ADDRESS_MIN || i2cAddress > INA226_I2C_ADDRESS_MAX || !ina226Detect(dev)) {
         busDeviceDeInit(dev->busDev);
         dev->busDev = NULL;
         return false;

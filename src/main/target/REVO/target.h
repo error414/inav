@@ -21,12 +21,6 @@
 
 #define USBD_PRODUCT_STRING     "Revolution"
 
-// Use target-specific MAG hardware descriptors (don't use common_hardware.h)
-#define USE_TARGET_MAG_HARDWARE_DESCRIPTORS
-
-// Registers bus devices on its own, the user must not move I2C devices to another bus
-#undef ALLOW_I2C_SET_BY_USER
-
 #define LED0                    PB5
 #define LED1                    PB4
 
@@ -42,9 +36,7 @@
 #define MPU6000_SPI_BUS         BUS_SPI1
 
 #define USE_MAG
-#define USE_DUAL_MAG
-#define MAG_I2C_BUS_EXT         BUS_I2C2
-#define MAG_I2C_BUS_INT         BUS_I2C1
+#define MAG_I2C_BUS             BUS_I2C1    // onboard HMC5883, an external compass is on I2C2 (mag_i2c_bus = 2)
 #define USE_MAG_ALL
 
 #define TEMPERATURE_I2C_BUS     BUS_I2C2

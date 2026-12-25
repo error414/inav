@@ -486,6 +486,17 @@ Internal (configurator) hint. Should not be changed manually
 
 ---
 
+### baro_bus_type
+
+Where the barometer is looked for. BOARD = the SPI barometer of the board if it has one, otherwise I2C on `baro_i2c_bus` at `baro_i2c_address`. I2C = I2C only, the SPI barometer of the board is skipped; use it to connect an external I2C barometer to a board with an SPI barometer. Only the barometer chips compiled for the board can be found.
+
+| Allowed Values |  |
+| --- | --- |
+| BOARD | Default |
+| I2C |  |
+
+---
+
 ### baro_cal_tolerance
 
 Baro calibration tolerance in cm. The default should allow the noisiest baro to complete calibration [cm].
@@ -516,6 +527,16 @@ Selection of baro hardware. See Wiki Sensor auto detect and hardware failure det
 | MSP |  |
 | FAKE |  |
 | CRSF |  |
+
+---
+
+### baro_i2c_address
+
+7-bit I2C address the barometer is looked for at. 0 = the default address of the chip.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 127 |
 
 ---
 
@@ -682,6 +703,16 @@ ADC channel to use for analog current sensor input. Defaults to board CURRENT se
 | Default | Min | Max |
 | --- | --- | --- |
 | _target default_ | ADC_CHN_NONE | ADC_CHN_MAX |
+
+---
+
+### current_meter_i2c_address
+
+7-bit I2C address the current meter (INA226) is looked for at. 0 = the default address of the chip. The INA226 accepts 64 to 79 (0x40 to 0x4F).
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 127 |
 
 ---
 
@@ -2400,16 +2431,6 @@ Power draw at zero throttle used for remaining flight time/distance estimation i
 
 ---
 
-### ina_address
-
-INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with `current_meter_i2c_bus`.
-
-| Default | Min | Max |
-| --- | --- | --- |
-| _target default_ | 64 | 79 |
-
----
-
 ### ina_shunt_res_uohm
 
 INA226 shunt resistor value in micro-ohms.
@@ -2930,6 +2951,16 @@ Selection of mag hardware. See Wiki Sensor auto detect and hardware failure dete
 
 ---
 
+### mag_i2c_address
+
+7-bit I2C address the compass is looked for at. 0 = the default address of the chip.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 127 |
+
+---
+
 ### mag_i2c_bus
 
 Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
@@ -2937,16 +2968,6 @@ Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board.
 | Default | Min | Max |
 | --- | --- | --- |
 | 0 | 0 | 4 |
-
----
-
-### mag_to_use
-
-Allow to chose between built-in and external compass sensor if they are connected to separate buses. Currently only for REVO target
-
-| Default | Min | Max |
-| --- | --- | --- |
-| 0 | 0 | 1 |
 
 ---
 
@@ -5334,6 +5355,16 @@ Waypoint radius [cm]. Waypoint would be considered reached if machine is within 
 
 ---
 
+### oled_i2c_address
+
+7-bit I2C address the OLED display (UG2864) is looked for at. 0 = the default address of the chip.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 127 |
+
+---
+
 ### oled_i2c_bus
 
 Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
@@ -6593,6 +6624,16 @@ Selection of pitot hardware. VIRTUAL only works if a GPS is enabled.
 | MSP |  |
 | DLVR-L10D |  |
 | MS5525 |  |
+
+---
+
+### pitot_i2c_address
+
+7-bit I2C address the pitot (airspeed) sensor is looked for at. 0 = the default address of the chip.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 127 |
 
 ---
 

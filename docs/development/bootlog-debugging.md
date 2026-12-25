@@ -100,7 +100,7 @@ Messages to look for and what they mean:
 | No `OLED:` lines at all | `dashboardInit()` never called — `feature DASHBOARD` off, or `USE_OLED_UG2864` compiled out (check `USE_I2C` for target) |
 | `Bus device found` + `0x3C:ACK` | Device found, address correct — look for later failure |
 | `Bus device found` + `0x3C:NAK 0x3D:NAK` | Nothing on I2C — check wiring, power, pullups |
-| `Bus device found` + `0x3C:NAK 0x3D:ACK` | Module has SA0 high — INAV uses 0x3C, module needs address fix in `common_hardware.c` |
+| `Bus device found` + `0x3C:NAK 0x3D:ACK` | Module has SA0 high — INAV uses 0x3C, set `oled_i2c_address = 61` (0x3D) |
 | `Failed to send display OFF command` | I2C ACKs address but rejects commands — possible wrong I2C bus (I2C1 vs I2C2) |
 
 
@@ -123,7 +123,7 @@ bool found = i2cRead(busDev->busdev.i2c.i2cBus, 0x3C, 0xFF, 1, &buf, true);
 LOG_ERROR(SYSTEM, "0x3C: %s (status=0x%02X)", found ? "ACK" : "NAK", buf);
 ```
 
-The device must be registered with `DEVFLAGS_USE_RAW_REGISTERS` in `common_hardware.c` for `busRead(dev, 0xFF, ...)` to work via the normal bus API. Without that flag, pass `reg=0x00` through `busRead` and the bus layer sends `0x00` as a register-address byte before reading — which can confuse OLED controllers that interpret the first byte as a command control byte.
+The device must have `DEVFLAGS_USE_RAW_REGISTERS` in its row of the I2C device table (`src/main/target/common_i2c_devices.c`, see [i2c-devices.md](i2c-devices.md)) for `busRead(dev, 0xFF, ...)` to work via the normal bus API. Without that flag, pass `reg=0x00` through `busRead` and the bus layer sends `0x00` as a register-address byte before reading — which can confuse OLED controllers that interpret the first byte as a command control byte.
 
 ---
 

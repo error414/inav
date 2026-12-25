@@ -16,6 +16,9 @@ tables:
   - name: baro_hardware
     values: ["NONE", "AUTO", "BMP085", "MS5611", "BMP280", "MS5607", "LPS25H", "SPL06", "BMP388", "DPS310", "B2SMPB", "MSP", "FAKE", "CRSF"]
     enum: baroSensor_e
+  - name: i2c_device_bus_type
+    values: ["BOARD", "I2C"]
+    enum: i2cDeviceBusType_e
   - name: pitot_hardware
     values: ["NONE", "AUTO", "MS4525", "ADC", "VIRTUAL", "FAKE", "MSP", "DLVR-L10D", "MS5525"]
     enum: pitotSensor_e
@@ -505,67 +508,108 @@ groups:
     headers: ["drivers/i2c_device_config.h"]
     condition: USE_I2C_DEVICE_CONFIG
     members:
+      - name: baro_bus_type
+        description: "Where the barometer is looked for. BOARD = the SPI barometer of the board if it has one, otherwise I2C on `baro_i2c_bus` at `baro_i2c_address`. I2C = I2C only, the SPI barometer of the board is skipped; use it to connect an external I2C barometer to a board with an SPI barometer. Only the barometer chips compiled for the board can be found."
+        default_value: "BOARD"
+        field: baroBusType
+        table: i2c_device_bus_type
+        condition: USE_BARO
       - name: baro_i2c_bus
         description: "Hardware I2C bus the barometer is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_BARO]
-        condition: USE_BARO
+        condition: USE_BARO && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
+      - name: baro_i2c_address
+        description: "7-bit I2C address the barometer is looked for at. 0 = the default address of the chip."
+        default_value: 0
+        field: address[I2C_DEVICE_FAMILY_BARO]
+        condition: USE_BARO
+        min: 0
+        max: 127
       - name: mag_i2c_bus
         description: "Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_MAG]
-        condition: USE_MAG
+        condition: USE_MAG && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
+      - name: mag_i2c_address
+        description: "7-bit I2C address the compass is looked for at. 0 = the default address of the chip."
+        default_value: 0
+        field: address[I2C_DEVICE_FAMILY_MAG]
+        condition: USE_MAG
+        min: 0
+        max: 127
       - name: pitot_i2c_bus
         description: "Hardware I2C bus the pitot (airspeed) sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_PITOT]
-        condition: USE_PITOT
+        condition: USE_PITOT && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
+      - name: pitot_i2c_address
+        description: "7-bit I2C address the pitot (airspeed) sensor is looked for at. 0 = the default address of the chip."
+        default_value: 0
+        field: address[I2C_DEVICE_FAMILY_PITOT]
+        condition: USE_PITOT
+        min: 0
+        max: 127
       - name: rangefinder_i2c_bus
         description: "Hardware I2C bus the rangefinder is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_RANGEFINDER]
-        condition: USE_RANGEFINDER
+        condition: USE_RANGEFINDER && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
       - name: temperature_i2c_bus
         description: "Hardware I2C bus the temperature sensor (LM75, DS2482) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_TEMPERATURE]
-        condition: USE_TEMPERATURE_SENSOR
+        condition: USE_TEMPERATURE_SENSOR && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
       - name: current_meter_i2c_bus
         description: "Hardware I2C bus the current meter (INA226) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_CURRENT_METER]
-        condition: USE_INA226
+        condition: USE_INA226 && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
+      - name: current_meter_i2c_address
+        description: "7-bit I2C address the current meter (INA226) is looked for at. 0 = the default address of the chip. The INA226 accepts 64 to 79 (0x40 to 0x4F)."
+        default_value: 0
+        field: address[I2C_DEVICE_FAMILY_CURRENT_METER]
+        condition: USE_INA226
+        min: 0
+        max: 127
       - name: oled_i2c_bus
         description: "Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_OLED]
-        condition: USE_OLED_UG2864
+        condition: USE_OLED_UG2864 && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
+      - name: oled_i2c_address
+        description: "7-bit I2C address the OLED display (UG2864) is looked for at. 0 = the default address of the chip."
+        default_value: 0
+        field: address[I2C_DEVICE_FAMILY_OLED]
+        condition: USE_OLED_UG2864
+        min: 0
+        max: 127
       - name: irlock_i2c_bus
         description: "Hardware I2C bus the IR-Lock sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_IRLOCK]
-        condition: USE_IRLOCK
+        condition: USE_IRLOCK && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
       - name: io_expander_i2c_bus
         description: "Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
         default_value: 0
         field: bus[I2C_DEVICE_FAMILY_IO_EXPANDER]
-        condition: USE_I2C_IO_EXPANDER
+        condition: USE_I2C_IO_EXPANDER && USE_I2C_DEVICE_BUS_CONFIG
         min: 0
         max: 4
 
@@ -738,12 +782,6 @@ groups:
         field: magCalibrationTimeLimit
         min: 20
         max: 120
-      - name: mag_to_use
-        description: "Allow to chose between built-in and external compass sensor if they are connected to separate buses. Currently only for REVO target"
-        condition: USE_DUAL_MAG
-        min: 0
-        max: 1
-        default_value: 0
       - name: align_mag_roll
         description: "Set the external mag alignment on the roll axis (in 0.1 degree steps). If this value is non-zero, the compass is assumed to be externally mounted and both the board and on-board compass alignent (align_mag) are ignored. See also align_mag_pitch and align_mag_yaw."
         default_value: 0
@@ -1166,13 +1204,6 @@ groups:
         condition: USE_INA226
         min: 1
         max: 4294967295
-      - name: ina_address
-        description: "INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with `current_meter_i2c_bus`."
-        default_value: :target
-        field: ina226.i2cAddress
-        condition: USE_INA226
-        min: 64
-        max: 79
       - name: bat_voltage_src
         description: "Chose between raw and sag compensated battery voltage to use for battery alarms and telemetry. Possible values are `RAW` and `SAG_COMP`"
         default_value: "RAW"

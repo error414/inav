@@ -18,6 +18,8 @@
 
 #ifdef USE_I2C_DEVICE_CONFIG
 
+#include "common/utils.h"
+
 #include "config/parameter_group.h"
 #include "config/parameter_group_ids.h"
 
@@ -26,6 +28,7 @@
 
 #define I2C_DEVICE_FAMILY_UNKNOWN I2C_DEVICE_FAMILY_COUNT
 
+// Bump the version whenever a family is added, see i2cDeviceFamily_e
 PG_REGISTER(i2cDeviceConfig_t, i2cDeviceConfig, PG_I2C_DEVICE_CONFIG, 0);
 
 // The family follows from the owner the driver passes to busDeviceInit()
@@ -56,6 +59,7 @@ static i2cDeviceFamily_e i2cDeviceFamily(resourceOwner_e owner)
     }
 }
 
+#ifdef USE_I2C_DEVICE_BUS_CONFIG
 static bool i2cDeviceConfigBusIsEnabled(uint8_t bus)
 {
     switch (bus) {
@@ -79,9 +83,11 @@ static bool i2cDeviceConfigBusIsEnabled(uint8_t bus)
         return false;
     }
 }
+#endif
 
 I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus)
 {
+#ifdef USE_I2C_DEVICE_BUS_CONFIG
     const i2cDeviceFamily_e family = i2cDeviceFamily(owner);
 
     if (family == I2C_DEVICE_FAMILY_UNKNOWN) {
@@ -95,6 +101,34 @@ I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus)
     }
 
     return (I2CDevice)(bus - 1);
+#else
+    UNUSED(owner);
+    return defaultBus;
+#endif
+}
+
+// Only the families with an address setting (baro, mag, pitot, OLED, current meter) ever hold a non-zero address
+uint8_t i2cDeviceConfigAddress(resourceOwner_e owner, uint8_t defaultAddress)
+{
+    const i2cDeviceFamily_e family = i2cDeviceFamily(owner);
+
+    if (family == I2C_DEVICE_FAMILY_UNKNOWN) {
+        return defaultAddress;
+    }
+
+    const uint8_t address = i2cDeviceConfig()->address[family];
+
+    return address == I2C_DEVICE_CONFIG_ADDRESS_DEFAULT ? defaultAddress : address;
+}
+
+bool i2cDeviceConfigAddressIsSet(resourceOwner_e owner)
+{
+    return i2cDeviceConfigAddress(owner, I2C_DEVICE_CONFIG_ADDRESS_DEFAULT) != I2C_DEVICE_CONFIG_ADDRESS_DEFAULT;
+}
+
+bool i2cDeviceConfigI2COnly(resourceOwner_e owner)
+{
+    return i2cDeviceFamily(owner) == I2C_DEVICE_FAMILY_BARO && i2cDeviceConfig()->baroBusType == I2C_DEVICE_BUS_TYPE_I2C;
 }
 
 #endif

@@ -42,10 +42,6 @@
 
 #define IST8310_ADDRESS 0x0C
 
-// Hardware descriptor
-#if defined(MAG_I2C_BUS)
-#endif
-
 /* ist8310 Slave Address Select : default address 0x0C
  *        CAD1  |  CAD0   |  Address
  *    ------------------------------
@@ -175,7 +171,7 @@ static bool deviceDetect(magDev_t * mag)
 bool ist8310Detect(magDev_t * mag)
 {
     for (uint8_t index = 0; index < 2; ++index) {
-        mag->busDev = busDeviceInit(BUSTYPE_ANY, DEVHW_IST8310_0 + index, mag->magSensorToUse, OWNER_COMPASS);
+        mag->busDev = busDeviceInit(BUSTYPE_ANY, DEVHW_IST8310, index, OWNER_COMPASS);
         if (mag->busDev == NULL) {
             continue;
         }
