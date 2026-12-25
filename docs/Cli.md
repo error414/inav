@@ -98,6 +98,7 @@ While connected to the CLI, all Logical Switches are temporarily disabled (5.1.0
 | `gpspassthrough` | Passthrough gps to serial |
 | `gvar` | Configure global variables |
 | `help` | Displays CLI help and command parameters / options |
+| `i2c_device` | Move an I2C device to another I2C bus. Only on boards with more than one I2C bus. [Additional Information](#i2c_device) |
 | `led` | Configure leds |
 | `logic` | Configure logic conditions |
 | `map` | Configure rc channel order |
@@ -183,6 +184,35 @@ serial 0 -4
 ```
 
 `serial` can also be used without any argument to print the current configuration of all the serial ports.
+
+### `i2c_device`
+
+Every I2C device (barometer, compass, pitot, rangefinder, OLED display, ...) is looked for on the I2C bus the board defines for it. On boards with more than one I2C bus, `i2c_device` moves a device to another bus. A device that is not listed stays on its default bus.
+
+```
+i2c_device                          # list the slots
+i2c_device <index> <device> <bus>   # put a device on a bus
+i2c_device <index> NONE             # clear a slot
+i2c_device reset                    # clear all slots
+```
+
+* `index` is the slot, 0 to 7. A device can be in one slot only: putting it into another slot clears the slot it was in.
+* `device` is the chip name: `BMP085`, `BMP280`, `BMP388`, `SPL06`, `MS5607`, `MS5611`, `DPS310`, `B2SMPB`, `HMC5883`, `QMC5883`, `QMC5883P`, `AK8963`, `AK8975`, `MAG3110`, `LIS2MDL`, `LIS3MDL`, `IST8310`, `IST8308`, `VCM5883`, `MLX90393`, `MS4525`, `MS5525`, `DLVR`, `SRF10`, `VL53L0X`, `VL53L1X`, `US42`, `TERARANGER_EVO`, `TOF10120`, `LM75`, `DS2482`, `UG2864`, `IRLOCK`, `PCF8574`, `INA226`. Only devices the board supports on I2C are accepted.
+* `bus` is the hardware I2C bus number, 1 to 4. Only buses the board has are accepted.
+
+The I2C address is not changed. The command only says where to look for the chip, the sensor still has to be selected as usual (for example `set baro_hardware = BMP280`).
+
+For example, to use a BMP280 barometer and a QMC5883 compass connected to the second I2C bus:
+
+```
+i2c_device 0 BMP280 2
+i2c_device 1 QMC5883 2
+save
+```
+
+The change takes effect after `save` and the reboot that follows it.
+
+On some boards an I2C bus uses the same pins as UART3. Such a bus only works while UART3 has no function assigned in the Ports tab; `i2c_device` accepts the bus either way, and a device moved to it is then not detected.
 
 ### `timer_output_mode`
 

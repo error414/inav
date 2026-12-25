@@ -2382,21 +2382,11 @@ Power draw at zero throttle used for remaining flight time/distance estimation i
 
 ### ina_address
 
-INA226 7-bit I2C address.
+INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with the `i2c_device` CLI command.
 
 | Default | Min | Max |
 | --- | --- | --- |
 | _target default_ | 64 | 79 |
-
----
-
-### ina_bus
-
-Hardware I2C bus used by the INA226.
-
-| Default | Min | Max |
-| --- | --- | --- |
-| _target default_ | 1 | 4 |
 
 ---
 

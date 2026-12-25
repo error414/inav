@@ -57,7 +57,6 @@ TEST(BatteryINA226, CompilesInWithoutChangingAdcDefaults)
 {
     EXPECT_EQ(VOLTAGE_SENSOR_ADC, pgResetTemplate_batteryMetersConfig.voltage.type);
     EXPECT_EQ(CURRENT_SENSOR_ADC, pgResetTemplate_batteryMetersConfig.current.type);
-    EXPECT_EQ(1, pgResetTemplate_batteryMetersConfig.ina226.i2cBus);
     EXPECT_EQ(INA226_DEFAULT_I2C_ADDRESS, pgResetTemplate_batteryMetersConfig.ina226.i2cAddress);
 }
 
@@ -111,7 +110,6 @@ static void resetBatteryTestState(void)
     batteryMetersConfigMutable()->voltage.type = VOLTAGE_SENSOR_INA226;
     batteryMetersConfigMutable()->current.type = CURRENT_SENSOR_INA226;
     batteryMetersConfigMutable()->ina226.shuntResistanceMicroOhm = 2000;
-    batteryMetersConfigMutable()->ina226.i2cBus = 1;
     batteryMetersConfigMutable()->ina226.i2cAddress = INA226_DEFAULT_I2C_ADDRESS;
     batteryMetersConfigMutable()->voltageSource = BAT_VOLTAGE_RAW;
 
@@ -268,13 +266,11 @@ TEST(BatteryINA226, AppliesConfiguredI2cBusAndAddress)
 
     batteryMetersConfigMutable()->voltage.type = VOLTAGE_SENSOR_INA226;
     batteryMetersConfigMutable()->current.type = CURRENT_SENSOR_INA226;
-    batteryMetersConfigMutable()->ina226.i2cBus = 1;
     batteryMetersConfigMutable()->ina226.i2cAddress = 0x45;
 
     resetFakeBus();
     batteryInit();
 
-    EXPECT_EQ(I2CDEV_1, fakeBusDevice.busdev.i2c.i2cBus);
     EXPECT_EQ(0x45, fakeBusDevice.busdev.i2c.address);
 }
 
