@@ -519,6 +519,16 @@ Selection of baro hardware. See Wiki Sensor auto detect and hardware failure det
 
 ---
 
+### baro_i2c_bus
+
+Hardware I2C bus the barometer is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
+
+---
+
 ### baro_temp_correction
 
 Baro temperature correction factor to compensate for Baro altitude drift with changes in Baro temperature [cm/Degs C]. Internally limited to between -50 and 50. Typical setting for BMP280 Baro is around 20. Setting to 51 initiates auto calibration which ends after 5 minutes or on first Arm.
@@ -672,6 +682,16 @@ ADC channel to use for analog current sensor input. Defaults to board CURRENT se
 | Default | Min | Max |
 | --- | --- | --- |
 | _target default_ | ADC_CHN_NONE | ADC_CHN_MAX |
+
+---
+
+### current_meter_i2c_bus
+
+Hardware I2C bus the current meter (INA226) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
 
 ---
 
@@ -2382,7 +2402,7 @@ Power draw at zero throttle used for remaining flight time/distance estimation i
 
 ### ina_address
 
-INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with the `i2c_device` CLI command.
+INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with `current_meter_i2c_bus`.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -2657,6 +2677,26 @@ Calculated 1G of Acc axis Z to use in INS
 
 ---
 
+### io_expander_i2c_bus
+
+Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
+
+---
+
+### irlock_i2c_bus
+
+Hardware I2C bus the IR-Lock sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
+
+---
+
 ### iterm_windup
 
 Used to prevent Iterm accumulation on during maneuvers. Iterm will be dampened when motors are reaching it's limit (when requested motor correction range is above percentage specified by this parameter)
@@ -2887,6 +2927,16 @@ Selection of mag hardware. See Wiki Sensor auto detect and hardware failure dete
 | MLX90393 |  |
 | LIS2MDL |  |
 | FAKE |  |
+
+---
+
+### mag_i2c_bus
+
+Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
 
 ---
 
@@ -5284,6 +5334,16 @@ Waypoint radius [cm]. Waypoint would be considered reached if machine is within 
 
 ---
 
+### oled_i2c_bus
+
+Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
+
+---
+
 ### opflow_hardware
 
 Selection of OPFLOW hardware.
@@ -6536,6 +6596,16 @@ Selection of pitot hardware. VIRTUAL only works if a GPS is enabled.
 
 ---
 
+### pitot_i2c_bus
+
+Hardware I2C bus the pitot (airspeed) sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
+
+---
+
 ### pitot_lpf_milli_hz
 
 Pitot tube lowpass filter cutoff frequency in milli Hz(0.001hz). Set as 0 to disable LPF Lower cutoff frequencies result in smoother response at expense of command control delay
@@ -6609,6 +6679,16 @@ Selection of rangefinder hardware.
 | TERARANGER_EVO |  |
 | USD1_V0 |  |
 | NRA |  |
+
+---
+
+### rangefinder_i2c_bus
+
+Hardware I2C bus the rangefinder is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
 
 ---
 
@@ -7321,6 +7401,16 @@ Which aux channel to use to change serial output & baud rate (MSP / Telemetry). 
 | Default | Min | Max |
 | --- | --- | --- |
 | OFF | OFF | ON |
+
+---
+
+### temperature_i2c_bus
+
+Hardware I2C bus the temperature sensor (LM75, DS2482) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+
+| Default | Min | Max |
+| --- | --- | --- |
+| 0 | 0 | 4 |
 
 ---
 

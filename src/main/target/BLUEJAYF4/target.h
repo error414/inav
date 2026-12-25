@@ -18,6 +18,9 @@
 #pragma once
 #define TARGET_BOARD_IDENTIFIER "BJF4"
 
+// Registers bus devices on its own, the user must not move I2C devices to another bus
+#undef ALLOW_I2C_SET_BY_USER
+
 #define USBD_PRODUCT_STRING     "BlueJayF4"
 
 #define USE_HARDWARE_REVISION_DETECTION

@@ -56,6 +56,7 @@ typedef enum {
     OWNER_IRLOCK,
     OWNER_DRONECAN,
     OWNER_CURRENT_METER,
+    OWNER_IO_EXPANDER,
     OWNER_TOTAL_COUNT
 } resourceOwner_e;
 

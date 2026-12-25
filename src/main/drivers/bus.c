@@ -76,13 +76,14 @@ void busInit(void)
 }
 
 #ifdef USE_I2C
-static bool busDevInit_I2C(busDevice_t * dev, const busDeviceDescriptor_t * descriptor)
+static bool busDevInit_I2C(busDevice_t * dev, const busDeviceDescriptor_t * descriptor, resourceOwner_e owner)
 {
     dev->busType = descriptor->busType;
     dev->irqPin = IOGetByTag(descriptor->irqPin);
 #ifdef USE_I2C_DEVICE_CONFIG
-    dev->busdev.i2c.i2cBus = i2cDeviceConfigBus(descriptor->devHwType, descriptor->busdev.i2c.i2cBus);
+    dev->busdev.i2c.i2cBus = i2cDeviceConfigBus(owner, descriptor->busdev.i2c.i2cBus);
 #else
+    UNUSED(owner);
     dev->busdev.i2c.i2cBus = descriptor->busdev.i2c.i2cBus;
 #endif
     dev->busdev.i2c.address = descriptor->busdev.i2c.address;
@@ -145,7 +146,7 @@ busDevice_t * busDeviceInit(busType_e bus, devHardwareType_e hw, uint8_t tag, re
 
                     case BUSTYPE_I2C:
 #ifdef USE_I2C
-                        if (!busDevInit_I2C(dev, descriptor)) {
+                        if (!busDevInit_I2C(dev, descriptor, owner)) {
                             busDeviceDeInit(dev);
                             return NULL;
                         }

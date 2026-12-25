@@ -13,8 +13,6 @@
 
 #pragma once
 
-#include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 
 #include "platform.h"
@@ -24,21 +22,31 @@
 #include "config/parameter_group.h"
 
 #include "drivers/bus.h"
+#include "drivers/resource.h"
 
-#define I2C_DEVICE_CONFIG_SLOT_COUNT 8
-#define I2C_DEVICE_NONE 0
+#define I2C_DEVICE_CONFIG_BUS_DEFAULT 0     // keep the bus the target defines
+
+// The order is the order of the fields in the stored configuration.
+// Add new families at the end only, never reorder or remove entries.
+typedef enum {
+    I2C_DEVICE_FAMILY_BARO = 0,
+    I2C_DEVICE_FAMILY_MAG,
+    I2C_DEVICE_FAMILY_PITOT,
+    I2C_DEVICE_FAMILY_RANGEFINDER,
+    I2C_DEVICE_FAMILY_TEMPERATURE,
+    I2C_DEVICE_FAMILY_CURRENT_METER,
+    I2C_DEVICE_FAMILY_OLED,
+    I2C_DEVICE_FAMILY_IRLOCK,
+    I2C_DEVICE_FAMILY_IO_EXPANDER,
+    I2C_DEVICE_FAMILY_COUNT
+} i2cDeviceFamily_e;
 
 typedef struct i2cDeviceConfig_s {
-    uint8_t device;     // I2C_DEVICE_NONE in an empty slot
-    uint8_t bus;        // hardware I2C bus number, counted from 1
+    uint8_t bus[I2C_DEVICE_FAMILY_COUNT];   // hardware I2C bus number counted from 1, I2C_DEVICE_CONFIG_BUS_DEFAULT for the target bus
 } i2cDeviceConfig_t;
 
-PG_DECLARE_ARRAY(i2cDeviceConfig_t, I2C_DEVICE_CONFIG_SLOT_COUNT, i2cDeviceConfig);
+PG_DECLARE(i2cDeviceConfig_t, i2cDeviceConfig);
 
-const char *i2cDeviceConfigName(uint8_t device);
-uint8_t i2cDeviceConfigFind(const char *name, size_t length);
-bool i2cDeviceConfigHasDescriptor(uint8_t device);
-bool i2cDeviceConfigBusIsEnabled(int bus);
-I2CDevice i2cDeviceConfigBus(devHardwareType_e devHw, I2CDevice defaultBus);
+I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus);
 
 #endif
