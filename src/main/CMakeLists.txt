@@ -3,6 +3,8 @@ main_sources(COMMON_SRC
     main.c
 
     target/common_hardware.c
+    target/common_i2c_devices.c
+    target/common_i2c_devices.h
 
     build/assert.c
     build/assert.h

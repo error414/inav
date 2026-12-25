@@ -75,9 +75,6 @@ PG_RESET_TEMPLATE(compassConfig_t, compassConfig,
     .mag_align = SETTING_ALIGN_MAG_DEFAULT,
     .mag_hardware = SETTING_MAG_HARDWARE_DEFAULT,
     .mag_declination = SETTING_MAG_DECLINATION_DEFAULT,
-#ifdef USE_DUAL_MAG
-    .mag_to_use = SETTING_MAG_TO_USE_DEFAULT,
-#endif
     .magCalibrationTimeLimit = SETTING_MAG_CALIBRATION_TIME_DEFAULT,
     .rollDeciDegrees = SETTING_ALIGN_MAG_ROLL_DEFAULT,
     .pitchDeciDegrees = SETTING_ALIGN_MAG_PITCH_DEFAULT,
@@ -356,11 +353,7 @@ static void compassRefreshAlignment(void)
 
 bool compassInit(void)
 {
-#ifdef USE_DUAL_MAG
-    mag.dev.magSensorToUse = compassConfig()->mag_to_use;
-#else
     mag.dev.magSensorToUse = 0;
-#endif
 
     if (!compassDetect(&mag.dev, compassConfig()->mag_hardware)) {
         return false;

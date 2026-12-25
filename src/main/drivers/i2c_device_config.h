@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "platform.h"
@@ -24,10 +25,12 @@
 #include "drivers/bus.h"
 #include "drivers/resource.h"
 
-#define I2C_DEVICE_CONFIG_BUS_DEFAULT 0     // keep the bus the target defines
+#define I2C_DEVICE_CONFIG_BUS_DEFAULT       0   // keep the bus the target defines
+#define I2C_DEVICE_CONFIG_ADDRESS_DEFAULT   0   // keep the address the target defines
 
 // The order is the order of the fields in the stored configuration.
-// Add new families at the end only, never reorder or remove entries.
+// Add new families at the end only, never reorder or remove entries. A new family changes the
+// layout of i2cDeviceConfig_t (address[] and baroBusType move), so bump the PG version with it.
 typedef enum {
     I2C_DEVICE_FAMILY_BARO = 0,
     I2C_DEVICE_FAMILY_MAG,
@@ -41,12 +44,27 @@ typedef enum {
     I2C_DEVICE_FAMILY_COUNT
 } i2cDeviceFamily_e;
 
+// Where the devices of a family are looked for
+typedef enum {
+    I2C_DEVICE_BUS_TYPE_BOARD = 0,  // the descriptor of the board when there is one (SPI), otherwise I2C
+    I2C_DEVICE_BUS_TYPE_I2C,        // I2C only, the descriptors of the board are skipped
+} i2cDeviceBusType_e;
+
 typedef struct i2cDeviceConfig_s {
-    uint8_t bus[I2C_DEVICE_FAMILY_COUNT];   // hardware I2C bus number counted from 1, I2C_DEVICE_CONFIG_BUS_DEFAULT for the target bus
+    uint8_t bus[I2C_DEVICE_FAMILY_COUNT];       // hardware I2C bus number counted from 1, I2C_DEVICE_CONFIG_BUS_DEFAULT for the target bus
+    uint8_t address[I2C_DEVICE_FAMILY_COUNT];   // 7-bit I2C address, I2C_DEVICE_CONFIG_ADDRESS_DEFAULT for the target address
+    uint8_t baroBusType;                        // i2cDeviceBusType_e
 } i2cDeviceConfig_t;
 
 PG_DECLARE(i2cDeviceConfig_t, i2cDeviceConfig);
 
 I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus);
+uint8_t i2cDeviceConfigAddress(resourceOwner_e owner, uint8_t defaultAddress);
+
+// True when the user set the I2C address of the owner's family
+bool i2cDeviceConfigAddressIsSet(resourceOwner_e owner);
+
+// True when the devices of the owner's family are looked for on I2C only
+bool i2cDeviceConfigI2COnly(resourceOwner_e owner);
 
 #endif

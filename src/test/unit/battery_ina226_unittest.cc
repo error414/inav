@@ -37,12 +37,14 @@ typedef struct navigationPosControl_s {
     int navState;
 } navigationPosControl_t;
 
+#define INA226_TEST_I2C_ADDRESS      0x40
 #define INA226_REG_SHUNT_VOLTAGE     0x01
 #define INA226_REG_BUS_VOLTAGE       0x02
 #define INA226_REG_MANUFACTURER_ID   0xFE
 #define INA226_REG_DIE_ID            0xFF
 
 static busDevice_t fakeBusDevice;
+static uint8_t fakeI2cAddress;     // the address busDeviceInit() hands out, from the registration or the user setting
 static uint16_t fakeRegisters[256];
 static bool fakeRegisterReadable[256];
 static uint32_t fakeFeatures;
@@ -57,7 +59,6 @@ TEST(BatteryINA226, CompilesInWithoutChangingAdcDefaults)
 {
     EXPECT_EQ(VOLTAGE_SENSOR_ADC, pgResetTemplate_batteryMetersConfig.voltage.type);
     EXPECT_EQ(CURRENT_SENSOR_ADC, pgResetTemplate_batteryMetersConfig.current.type);
-    EXPECT_EQ(INA226_DEFAULT_I2C_ADDRESS, pgResetTemplate_batteryMetersConfig.ina226.i2cAddress);
 }
 
 static void setFakeRegister(uint8_t reg, uint16_t value)
@@ -68,6 +69,7 @@ static void setFakeRegister(uint8_t reg, uint16_t value)
 
 static void resetFakeBus(void)
 {
+    fakeI2cAddress = INA226_TEST_I2C_ADDRESS;
     memset(&fakeBusDevice, 0, sizeof(fakeBusDevice));
     memset(fakeRegisters, 0, sizeof(fakeRegisters));
     memset(fakeRegisterReadable, 0, sizeof(fakeRegisterReadable));
@@ -110,7 +112,6 @@ static void resetBatteryTestState(void)
     batteryMetersConfigMutable()->voltage.type = VOLTAGE_SENSOR_INA226;
     batteryMetersConfigMutable()->current.type = CURRENT_SENSOR_INA226;
     batteryMetersConfigMutable()->ina226.shuntResistanceMicroOhm = 2000;
-    batteryMetersConfigMutable()->ina226.i2cAddress = INA226_DEFAULT_I2C_ADDRESS;
     batteryMetersConfigMutable()->voltageSource = BAT_VOLTAGE_RAW;
 
     currentBatteryProfileMutable->cells = 0;
@@ -146,6 +147,7 @@ extern "C" {
         EXPECT_EQ(DEVHW_INA226, hw);
         EXPECT_EQ(0, tag);
         EXPECT_EQ(OWNER_CURRENT_METER, owner);
+        fakeBusDevice.busdev.i2c.address = fakeI2cAddress;
         return &fakeBusDevice;
     }
 
@@ -253,7 +255,7 @@ TEST(BatteryINA226, UpdatesBatteryVoltageFromIna226BusVoltage)
     EXPECT_EQ(1200, getBatteryRawVoltage());
 }
 
-TEST(BatteryINA226, AppliesConfiguredI2cBusAndAddress)
+TEST(BatteryINA226, UsesI2cAddressFromBusDevice)
 {
     fakeFeatures = FEATURE_VBAT | FEATURE_CURRENT_METER;
     fakeTimeUs = 0;
@@ -266,9 +268,9 @@ TEST(BatteryINA226, AppliesConfiguredI2cBusAndAddress)
 
     batteryMetersConfigMutable()->voltage.type = VOLTAGE_SENSOR_INA226;
     batteryMetersConfigMutable()->current.type = CURRENT_SENSOR_INA226;
-    batteryMetersConfigMutable()->ina226.i2cAddress = 0x45;
 
     resetFakeBus();
+    fakeI2cAddress = 0x45;
     batteryInit();
 
     EXPECT_EQ(0x45, fakeBusDevice.busdev.i2c.address);

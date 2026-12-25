@@ -20,6 +20,8 @@
 #include "drivers/bus.h"
 #include "drivers/sensor.h"
 
+// Descriptors of the SPI devices only. The I2C devices have no descriptor, they are in common_i2c_devices.c
+
 #if !defined(USE_TARGET_HARDWARE_DESCRIPTORS)
 
 /** IMU **/
@@ -103,342 +105,48 @@
 
 /** BAROMETERS **/
 
-#if defined(USE_BARO_BMP085)
-    #if !defined(BMP085_I2C_BUS)
-        #define BMP085_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(BMP085_I2C_ADDR)
-        #define BMP085_I2C_ADDR (0x77)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_bmp085,      DEVHW_BMP085,       BMP085_I2C_BUS,     BMP085_I2C_ADDR,    NONE,           DEVFLAGS_NONE,      0);
-#endif
-
-#if defined(USE_BARO_BMP280)
-    #if defined(BMP280_SPI_BUS)
+#if defined(USE_BARO_BMP280) && defined(BMP280_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_bmp280,      DEVHW_BMP280,       BMP280_SPI_BUS,     BMP280_CS_PIN,      NONE,           DEVFLAGS_NONE,      0);
-    #elif defined(BMP280_I2C_BUS) || defined(BARO_I2C_BUS)
-    #if !defined(BMP280_I2C_BUS)
-        #define BMP280_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(BMP280_I2C_ADDR)
-        #define BMP280_I2C_ADDR (0x76)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_bmp280,      DEVHW_BMP280,       BMP280_I2C_BUS,     BMP280_I2C_ADDR,	NONE,           DEVFLAGS_NONE,      0);
-    #endif
 #endif
 
-#if defined(USE_BARO_BMP388)
-    #if defined(BMP388_SPI_BUS)
+#if defined(USE_BARO_BMP388) && defined(BMP388_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_bmp388,      DEVHW_BMP388,       BMP388_SPI_BUS,     BMP388_CS_PIN,      NONE,           DEVFLAGS_NONE,      0);
-    #elif defined(BMP388_I2C_BUS) || defined(BARO_I2C_BUS)
-    #if !defined(BMP388_I2C_BUS)
-        #define BMP388_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(BMP388_I2C_ADDR)
-        #define BMP388_I2C_ADDR (0x76)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_bmp388,      DEVHW_BMP388,       BMP388_I2C_BUS,     BMP388_I2C_ADDR,    NONE,           DEVFLAGS_NONE,      0);
-    #endif
 #endif
 
-#if defined(USE_BARO_SPL06)
-    #if defined(SPL06_SPI_BUS)
-      BUSDEV_REGISTER_SPI(busdev_spl06,     DEVHW_SPL06,        SPL06_SPI_BUS,      SPL06_CS_PIN,       NONE,           DEVFLAGS_NONE,      0);
-    #elif defined(SPL06_I2C_BUS) || defined(BARO_I2C_BUS)
-      #if !defined(SPL06_I2C_BUS)
-        #define SPL06_I2C_BUS BARO_I2C_BUS
-      #endif
-      #if !defined(SPL06_I2C_ADDR)
-        #define SPL06_I2C_ADDR (0x76)
-      #endif
-      BUSDEV_REGISTER_I2C(busdev_spl06,     DEVHW_SPL06,        SPL06_I2C_BUS,      SPL06_I2C_ADDR,     NONE,           DEVFLAGS_NONE,      0);
-    #endif
+#if defined(USE_BARO_SPL06) && defined(SPL06_SPI_BUS)
+    BUSDEV_REGISTER_SPI(busdev_spl06,       DEVHW_SPL06,        SPL06_SPI_BUS,      SPL06_CS_PIN,       NONE,           DEVFLAGS_NONE,      0);
 #endif
 
-#if defined(USE_BARO_LPS25H)
-    #if defined(LPS25H_SPI_BUS)
+#if defined(USE_BARO_LPS25H) && defined(LPS25H_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_lps25h,      DEVHW_LPS25H,       LPS25H_SPI_BUS,     LPS25H_CS_PIN,      NONE,           DEVFLAGS_NONE,      0);
-    #endif
 #endif
 
-#if defined(USE_BARO_MS5607)
-    #if !defined(MS5607_I2C_BUS)
-        #define MS5607_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(MS5607_I2C_ADDR)
-        #define MS5607_I2C_ADDR (0x77)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ms5607,      DEVHW_MS5607,       MS5607_I2C_BUS,     MS5607_I2C_ADDR,    NONE,           DEVFLAGS_USE_RAW_REGISTERS, 0);
-#endif
-
-#if defined(USE_BARO_MS5611)
-    #if defined(MS5611_SPI_BUS)
+#if defined(USE_BARO_MS5611) && defined(MS5611_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_ms5611,      DEVHW_MS5611,       MS5611_SPI_BUS,     MS5611_CS_PIN,      NONE,           DEVFLAGS_USE_RAW_REGISTERS, 0);
-    #elif defined(MS5611_I2C_BUS) || defined(BARO_I2C_BUS)
-    #if !defined(MS5611_I2C_BUS)
-        #define MS5611_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(MS5611_I2C_ADDR)
-        #define MS5611_I2C_ADDR (0x77)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ms5611,      DEVHW_MS5611,       MS5611_I2C_BUS,     MS5611_I2C_ADDR,    NONE,           DEVFLAGS_USE_RAW_REGISTERS, 0);
-    #endif
 #endif
 
-#if defined(USE_BARO_DPS310)
-    #if defined(DPS310_SPI_BUS)
-    BUSDEV_REGISTER_SPI(busdev_dps310_0,    DEVHW_DPS310_0,     DPS310_SPI_BUS,     DPS310_CS_PIN,      NONE,           DEVFLAGS_NONE, 0);
-    #elif defined(DPS310_I2C_BUS) || defined(BARO_I2C_BUS)
-    #if !defined(DPS310_I2C_BUS)
-        #define DPS310_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if defined(DPS310_I2C_ADDR)
-    BUSDEV_REGISTER_I2C(busdev_dps310_0,    DEVHW_DPS310_0,     DPS310_I2C_BUS,     DPS310_I2C_ADDR,    NONE,           DEVFLAGS_NONE, 0);
-    #else
-    // SDO low selects 0x76, SDO high 0x77; boards ship with both, so the driver probes both
-    BUSDEV_REGISTER_I2C(busdev_dps310_0,    DEVHW_DPS310_0,     DPS310_I2C_BUS,     0x76,               NONE,           DEVFLAGS_NONE, 0);
-    BUSDEV_REGISTER_I2C(busdev_dps310_1,    DEVHW_DPS310_1,     DPS310_I2C_BUS,     0x77,               NONE,           DEVFLAGS_NONE, 0);
-    #endif
-    #endif
+#if defined(USE_BARO_DPS310) && defined(DPS310_SPI_BUS)
+    BUSDEV_REGISTER_SPI(busdev_dps310,      DEVHW_DPS310,       DPS310_SPI_BUS,     DPS310_CS_PIN,      NONE,           DEVFLAGS_NONE,      0);
 #endif
 
-#if defined(USE_BARO_B2SMPB)
-    #if defined(B2SMPB_SPI_BUS)
-    BUSDEV_REGISTER_SPI(busdev_b2smpb,     DEVHW_B2SMPB,        B2SMPB_SPI_BUS,     B2SMPB_CS_PIN,      NONE,           DEVFLAGS_NONE, 0);
-    #elif defined(B2SMPB_I2C_BUS) || defined(BARO_I2C_BUS)
-    #if !defined(B2SMPB_I2C_BUS)
-        #define B2SMPB_I2C_BUS BARO_I2C_BUS
-    #endif
-    #if !defined(B2SMPB_I2C_ADDR)
-        #define B2SMPB_I2C_ADDR (0x70)
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_b2smpb,     DEVHW_B2SMPB,        B2SMPB_I2C_BUS,      B2SMPB_I2C_ADDR,   NONE,           DEVFLAGS_NONE, 0);
-    #endif
+#if defined(USE_BARO_B2SMPB) && defined(B2SMPB_SPI_BUS)
+    BUSDEV_REGISTER_SPI(busdev_b2smpb,      DEVHW_B2SMPB,       B2SMPB_SPI_BUS,     B2SMPB_CS_PIN,      NONE,           DEVFLAGS_NONE,      0);
 #endif
 
 /** COMPASS SENSORS **/
-#if !defined(USE_TARGET_MAG_HARDWARE_DESCRIPTORS)
-#if defined(USE_MAG_HMC5883)
-    #if !defined(HMC5883_I2C_BUS)
-        #define HMC5883_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_hmc5883,     DEVHW_HMC5883,      HMC5883_I2C_BUS,    0x1E,               NONE,           DEVFLAGS_NONE,  0);
-#endif
 
-#if defined(USE_MAG_QMC5883)
-    #if !defined(QMC5883_I2C_BUS)
-        #define QMC5883_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_qmc5883,     DEVHW_QMC5883,      QMC5883_I2C_BUS,    0x0D,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_QMC5883P)
-    #if !defined(QMC5883P_I2C_BUS)
-        #define QMC5883P_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_qmc5883p,     DEVHW_QMC5883P,      QMC5883P_I2C_BUS,    0x2C,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_AK8963)
-    #if defined(AK8963_SPI_BUS)
+#if defined(USE_MAG_AK8963) && defined(AK8963_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_ak8963,      DEVHW_AK8963,       AK8963_SPI_BUS,     AK8963_CS_PIN,      NONE,           DEVFLAGS_NONE,  0);
-    #elif defined(AK8963_I2C_BUS) || defined(MAG_I2C_BUS)
-    #if !defined(AK8963_I2C_BUS)
-        #define AK8963_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ak8963,      DEVHW_AK8963,       AK8963_I2C_BUS,     0x0C,               NONE,           DEVFLAGS_NONE,  0);
-    #endif
 #endif
 
-#if defined(USE_MAG_AK8975)
-    #if defined(AK8975_SPI_BUS)
+#if defined(USE_MAG_AK8975) && defined(AK8975_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_ak8975,      DEVHW_AK8975,       AK8975_SPI_BUS,     AK8975_CS_PIN,      NONE,           DEVFLAGS_NONE,  0);
-    #elif defined(AK8975_I2C_BUS) || defined(MAG_I2C_BUS)
-    #if !defined(AK8975_I2C_BUS)
-        #define AK8975_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ak8975,      DEVHW_AK8975,       AK8975_I2C_BUS,     0x0C,               NONE,           DEVFLAGS_NONE,  0);
-    #endif
 #endif
 
-#if defined(USE_MAG_MAG3110)
-    #if !defined(MAG3110_I2C_BUS)
-        #define MAG3110_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_mag3110,     DEVHW_MAG3110,      MAG3110_I2C_BUS,    0x0E,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_LIS2MDL)
-    #if !defined(LIS2MDL_I2C_BUS)
-        #define LIS2MDL_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_lis2mdl,     DEVHW_LIS2MDL,      LIS2MDL_I2C_BUS,    0x1E,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_LIS3MDL)
-    #if !defined(LIS3MDL_I2C_BUS)
-        #define LIS3MDL_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_lis3mdl,     DEVHW_LIS3MDL,      LIS3MDL_I2C_BUS,    0x1E,               NONE,           DEVFLAGS_NONE,  0);
-//  ST LIS3MDL address can be changed by connecting it's SDO/SA1 pin to either supply or ground.
-//  BUSDEV_REGISTER_I2C(busdev_lis3mdl,     DEVHW_LIS3MDL,      LIS3MDL_I2C_BUS,    0x1C,               NONE,           DEVFLAGS_NONE);
-#endif
-
-#if defined(USE_MAG_IST8310)
-    #if !defined(IST8310_I2C_BUS)
-        #define IST8310_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ist8310_0,   DEVHW_IST8310_0,    IST8310_I2C_BUS,    0x0C,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_ist8310_1,   DEVHW_IST8310_1,    IST8310_I2C_BUS,    0x0E,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_IST8308)
-    #if !defined(IST8308_I2C_BUS)
-        #define IST8308_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ist8308,     DEVHW_IST8308,      IST8308_I2C_BUS,    0x0C,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_RM3100)
-    #if defined(RM3100_SPI_BUS)
+#if defined(USE_MAG_RM3100) && defined(RM3100_SPI_BUS)
     BUSDEV_REGISTER_SPI(busdev_rm3100,      DEVHW_RM3100,       RM3100_SPI_BUS,     RM3100_CS_PIN,      NONE,           DEVFLAGS_NONE,  0);
-    #endif
 #endif
 
-#if defined(USE_MAG_VCM5883)
-    #if !defined(VCM5883_I2C_BUS)
-        #define VCM5883_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_vcm5883,     DEVHW_VCM5883,      VCM5883_I2C_BUS,    0x0C,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#if defined(USE_MAG_MLX90393)
-    #if !defined(MLX90393_I2C_BUS)
-        #define MLX90393_I2C_BUS MAG_I2C_BUS
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_mlx90393,     DEVHW_MLX90393,      MLX90393_I2C_BUS,    0x0C,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-#endif
-
-
-/** 1-Wire IF **/
-
-#ifdef USE_1WIRE
-
-#if defined(TEMPERATURE_I2C_BUS) && !defined(DS2482_I2C_BUS)
-    #define DS2482_I2C_BUS TEMPERATURE_I2C_BUS
-#endif
-
-#if defined(USE_1WIRE_DS2482) && defined(DS2482_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_ds2482,      DEVHW_DS2482,       DS2482_I2C_BUS,     0x18,               NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);
-#endif
-
-#endif
-
-
-/** TEMP SENSORS **/
-
-#if defined(TEMPERATURE_I2C_BUS) && !defined(LM75_I2C_BUS)
-    #define LM75_I2C_BUS TEMPERATURE_I2C_BUS
-#endif
-
-#if defined(USE_TEMPERATURE_LM75) && defined(LM75_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_lm75_0,      DEVHW_LM75_0,         LM75_I2C_BUS,     0x48,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_1,      DEVHW_LM75_1,         LM75_I2C_BUS,     0x49,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_2,      DEVHW_LM75_2,         LM75_I2C_BUS,     0x4A,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_3,      DEVHW_LM75_3,         LM75_I2C_BUS,     0x4B,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_4,      DEVHW_LM75_4,         LM75_I2C_BUS,     0x4C,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_5,      DEVHW_LM75_5,         LM75_I2C_BUS,     0x4D,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_6,      DEVHW_LM75_6,         LM75_I2C_BUS,     0x4E,               NONE,           DEVFLAGS_NONE,  0);
-    BUSDEV_REGISTER_I2C(busdev_lm75_7,      DEVHW_LM75_7,         LM75_I2C_BUS,     0x4F,               NONE,           DEVFLAGS_NONE,  0);
-#endif
-
-
-/** RANGEFINDER SENSORS **/
-
-#if defined(USE_RANGEFINDER_SRF10)
-    #if !defined(SRF10_I2C_BUS)
-        #define SRF10_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-    #if defined(SRF10_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_srf10,       DEVHW_SRF10,        SRF10_I2C_BUS,      0x70,               NONE,           DEVFLAGS_NONE,  0);
-    #endif
-#endif
-
-#if defined(USE_RANGEFINDER_VL53L0X)
-    #if !defined(VL53L0X_I2C_BUS) && defined(RANGEFINDER_I2C_BUS)
-        #define VL53L0X_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-
-    #if defined(VL53L0X_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_vl53l0x,     DEVHW_VL53L0X,      VL53L0X_I2C_BUS,    0x29,               NONE,           DEVFLAGS_NONE,  0);
-    #endif
-#endif
-
-#if defined(USE_RANGEFINDER_VL53L1X)
-    #if !defined(VL53L1X_I2C_BUS) && defined(RANGEFINDER_I2C_BUS)
-        #define VL53L1X_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-
-    #if defined(VL53L1X_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_vl53l1x,     DEVHW_VL53L1X,      VL53L1X_I2C_BUS,    0x29,               NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);
-    #endif
-#endif
-
-#if defined(USE_RANGEFINDER_US42)
-    #if !defined(US42_I2C_BUS) && defined(RANGEFINDER_I2C_BUS)
-        #define US42_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-    #if defined(US42_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_us42,       DEVHW_US42,           US42_I2C_BUS,       0x70,               NONE,           DEVFLAGS_USE_RAW_REGISTERS, 0); // Requires null data to passthrough
-    #endif
-#endif
-
-#if defined(USE_RANGEFINDER_TERARANGER_EVO_I2C)
-    #if !defined(TERARANGER_EVO_I2C_BUS) && defined(RANGEFINDER_I2C_BUS)
-        #define TERARANGER_EVO_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-    #if defined(TERARANGER_EVO_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_teraranger_evo,       DEVHW_TERARANGER_EVO_I2C,       TERARANGER_EVO_I2C_BUS,       0x31,       NONE,       DEVFLAGS_NONE,  0);
-    #endif
-#endif
-
-#if defined(USE_RANGEFINDER_TOF10120_I2C) && (defined(TOF10120_I2C_BUS) || defined(RANGEFINDER_I2C_BUS))
-    #if !defined(TOF10120_I2C_BUS)
-        #define TOF10120_I2C_BUS RANGEFINDER_I2C_BUS
-    #endif
-    #if defined(TOF10120_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_tof10120,      DEVHW_TOF10120_I2C,   TOF10120_I2C_BUS,     0x52,               NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);
-    #endif
-#endif
-
-/** AIRSPEED SENSORS **/
-
-#if defined(PITOT_I2C_BUS) && !defined(MS4525_I2C_BUS)
-    #define MS4525_I2C_BUS PITOT_I2C_BUS
-#endif
-
-#if defined(USE_PITOT_MS4525) && defined(MS4525_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_ms4525,      DEVHW_MS4525,       MS4525_I2C_BUS,     0x28,               NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);    // Requires 0xFF to passthrough
-#endif
-
-#if defined(PITOT_I2C_BUS) && !defined(MS5525_I2C_BUS)
-    #define MS5525_I2C_BUS PITOT_I2C_BUS
-#endif
-
-#if defined(USE_PITOT_MS5525) && defined(MS5525_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_ms5525,      DEVHW_MS5525,       MS5525_I2C_BUS,     0x76,               NONE,           DEVFLAGS_NONE,               0);
-#endif
-
-
-#if defined(PITOT_I2C_BUS) && !defined(DLVR_I2C_BUS)
-    #define DLVR_I2C_BUS PITOT_I2C_BUS
-#endif
-
-#if defined(USE_PITOT_DLVR) && defined(DLVR_I2C_BUS)
-    BUSDEV_REGISTER_I2C(busdev_dlvr,        DEVHW_DLVR,         DLVR_I2C_BUS,        0x28,              NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);    // Requires 0xFF to passthrough
-#endif
 
 /** OTHER HARDWARE **/
 
@@ -469,46 +177,5 @@
 #endif
 */
 
-#if defined(USE_OLED_UG2864)
-    #if !defined(UG2864_I2C_BUS)
-        #ifdef MAG_I2C_BUS
-            #define UG2864_I2C_BUS MAG_I2C_BUS
-       #else
-            #define UG2864_I2C_BUS DEFAULT_I2C_BUS
-       #endif
-
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_ug2864,      DEVHW_UG2864,       UG2864_I2C_BUS,     0x3C,               NONE,           DEVFLAGS_USE_RAW_REGISTERS,  0);
-#endif
-
-#if defined(USE_IRLOCK) && defined(USE_I2C)
-    #if !defined(IRLOCK_I2C_BUS) && defined(EXTERNAL_I2C_BUS)
-        #define IRLOCK_I2C_BUS EXTERNAL_I2C_BUS
-    #else
-        #define IRLOCK_I2C_BUS BUS_I2C1
-    #endif
-    BUSDEV_REGISTER_I2C(busdev_irlock,      DEVHW_IRLOCK,       IRLOCK_I2C_BUS,     0x54,               NONE,           DEVFLAGS_USE_RAW_REGISTERS);
-#endif
-
-#if defined(USE_I2C) && defined(USE_I2C_IO_EXPANDER)
-
-    #if !defined(PCF8574_I2C_BUS) && defined(EXTERNAL_I2C_BUS)
-        #define PCF8574_I2C_BUS EXTERNAL_I2C_BUS
-    #endif
-
-    #if !defined(PCF8574_I2C_BUS) && defined(DEFAULT_I2C_BUS)
-        #define PCF8574_I2C_BUS DEFAULT_I2C_BUS
-    #endif
-
-    #if !defined(PCF8574_I2C_BUS)
-        #define PCF8574_I2C_BUS BUS_I2C1
-    #endif
-
-    BUSDEV_REGISTER_I2C(busdev_pcf8574,      DEVHW_PCF8574,       PCF8574_I2C_BUS,     0x20,               NONE,           DEVFLAGS_NONE, 0);
-#endif
-
 #endif  // USE_TARGET_HARDWARE_DESCRIPTORS
 
-#if defined(USE_INA226) && defined(BATTERY_I2C_BUS)
-BUSDEV_REGISTER_I2C(busdev_ina226, DEVHW_INA226, BATTERY_I2C_BUS, INA226_I2C_ADDRESS, NONE, DEVFLAGS_NONE, 0);
-#endif

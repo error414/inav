@@ -18,13 +18,15 @@
 
 #include "drivers/bus.h"
 
-#define INA226_DEFAULT_I2C_ADDRESS 0x40
+// A0 and A1 select one of 16 addresses
+#define INA226_I2C_ADDRESS_MIN 0x40
+#define INA226_I2C_ADDRESS_MAX 0x4F
 
 typedef struct ina226Dev_s {
     busDevice_t *busDev;
 } ina226Dev_t;
 
-bool ina226Init(ina226Dev_t *dev, uint8_t i2cAddress);
+bool ina226Init(ina226Dev_t *dev);
 bool ina226Detect(ina226Dev_t *dev);
 bool ina226ReadBusVoltage(ina226Dev_t *dev, uint16_t *centiVolts);
 bool ina226ReadShuntCurrent(ina226Dev_t *dev, uint32_t shuntMicroOhm, int16_t *centiAmps);

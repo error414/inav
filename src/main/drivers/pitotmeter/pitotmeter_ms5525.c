@@ -28,9 +28,8 @@
 #include "drivers/pitotmeter/pitotmeter.h"
 #include "drivers/pitotmeter/pitotmeter_ms5525.h"
 
-// MS5525 I2C Addresses
-#define MS5525_ADDR_1             0x76
-#define MS5525_ADDR_2             0x77
+// The address is chosen by the tag: 0 = primary 0x76, 1 = secondary 0x77 (see common_i2c_devices.c)
+#define MS5525_ADDRESS_COUNT      2
 
 #define CMD_RESET               0x1E // ADC reset command
 #define CMD_ADC_READ            0x00 // ADC read command
@@ -166,24 +165,20 @@ static bool deviceDetect(busDevice_t * dev)
 
 bool ms5525Detect(pitotDev_t * pitot)
 {
-    pitot->busDev = busDeviceInit(BUSTYPE_I2C, DEVHW_MS5525, 0, OWNER_AIRSPEED);
-    if (pitot->busDev == NULL) {
-        return false;
+    pitot->busDev = NULL;
+
+    for (uint8_t tag = 0; tag < MS5525_ADDRESS_COUNT && !pitot->busDev; tag++) {
+        busDevice_t * dev = busDeviceInit(BUSTYPE_I2C, DEVHW_MS5525, tag, OWNER_AIRSPEED);
+
+        if (dev && deviceDetect(dev)) {
+            pitot->busDev = dev;
+        } else if (dev) {
+            busDeviceDeInit(dev);
+        }
     }
 
-    // Try primary address 0x76
-#ifdef USE_I2C
-    pitot->busDev->busdev.i2c.address = MS5525_ADDR_1;
-#endif
-    if (!deviceDetect(pitot->busDev)) {
-        // Fallback to secondary 0x77
-#ifdef USE_I2C
-        pitot->busDev->busdev.i2c.address = MS5525_ADDR_2;
-#endif
-        if (!deviceDetect(pitot->busDev)) {
-            busDeviceDeInit(pitot->busDev);
-            return false;
-        }
+    if (pitot->busDev == NULL) {
+        return false;
     }
 
     // Sensor found, initialize

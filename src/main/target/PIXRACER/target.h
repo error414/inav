@@ -25,9 +25,6 @@
 // Use target-specific hardware descriptors (don't use common_hardware.h)
 #define USE_TARGET_HARDWARE_DESCRIPTORS
 
-// Registers bus devices on its own, the user must not move I2C devices to another bus
-#undef ALLOW_I2C_SET_BY_USER
-
 // PixRacer target requires some hardware to be set up before booting and detecting sensors
 #define USE_HARDWARE_PREBOOT_SETUP
 

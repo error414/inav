@@ -98,16 +98,14 @@ typedef enum {
     DEVHW_LPS25H,
     DEVHW_SPL06,
     DEVHW_BMP388,
-    DEVHW_DPS310_0,
-    DEVHW_DPS310_1,
+    DEVHW_DPS310,
     DEVHW_B2SMPB,
 
     /* Compass chips */
     DEVHW_HMC5883,
     DEVHW_AK8963,
     DEVHW_AK8975,
-    DEVHW_IST8310_0,
-    DEVHW_IST8310_1,
+    DEVHW_IST8310,
     DEVHW_IST8308,
     DEVHW_QMC5883,
     DEVHW_QMC5883P,
@@ -119,14 +117,7 @@ typedef enum {
     DEVHW_LIS2MDL,
 
     /* Temp sensor chips */
-    DEVHW_LM75_0,
-    DEVHW_LM75_1,
-    DEVHW_LM75_2,
-    DEVHW_LM75_3,
-    DEVHW_LM75_4,
-    DEVHW_LM75_5,
-    DEVHW_LM75_6,
-    DEVHW_LM75_7,
+    DEVHW_LM75,         // tag 0..7 = address 0x48..0x4F
 
     /* 1-wire interface chips */
     DEVHW_DS2482,
@@ -177,12 +168,6 @@ typedef struct busDeviceDescriptor_s {
             SPIDevice   spiBus;
             ioTag_t     csnPin;
         } spi;
-#endif
-#ifdef USE_I2C
-        struct {
-            I2CDevice   i2cBus;
-            uint8_t     address;
-        } i2c;
 #endif
     } busdev;
     ioTag_t irqPin;
@@ -253,35 +238,6 @@ extern const busDeviceDescriptor_t __busdev_registry_end[];
 #define BUSDEV_REGISTER_SPI_TAG(_name, _devHw, _spiBus, _csnPin, _irqPin, _tag, _flags, _param)     // NO-OP
 #endif
 
-#ifdef USE_I2C
-#define BUSDEV_REGISTER_I2C_F(_name, _devHw, _i2cBus, _devAddr, _irqPin, _tag, _flags, _param)  \
-    extern const busDeviceDescriptor_t _name ## _registry;                                      \
-    static busDevice_t _name ## _memory;                                                        \
-    const busDeviceDescriptor_t _name ## _registry BUSDEV_REGISTER_ATTRIBUTES = {               \
-        .devicePtr = (void *) & _name ## _memory,                                               \
-        .busType = BUSTYPE_I2C,                                                                 \
-        .devHwType = _devHw,                                                                    \
-        .flags = _flags,                                                                        \
-        .tag = _tag,                                                                            \
-        .param = _param,                                                                        \
-        .busdev.i2c = {                                                                         \
-            .i2cBus = _i2cBus,                                                                  \
-            .address = _devAddr                                                                 \
-        },                                                                                      \
-        .irqPin = IO_TAG(_irqPin)                                                               \
-    };                                                                                          \
-    struct _dummy                                                                               \
-    /**/
-
-#define BUSDEV_REGISTER_I2C(_name, _devHw, _i2cBus, _devAddr, _irqPin, _flags, _param)          \
-    BUSDEV_REGISTER_I2C_F(_name, _devHw, _i2cBus, _devAddr, _irqPin, 0, _flags, _param)
-
-#define BUSDEV_REGISTER_I2C_TAG(_name, _devHw, _i2cBus, _devAddr, _irqPin, _tag, _flags, _param)\
-    BUSDEV_REGISTER_I2C_F(_name, _devHw, _i2cBus, _devAddr, _irqPin, _tag, _flags, _param)
-#else
-#define BUSDEV_REGISTER_I2C(_name, _devHw, _i2cBus, _devAddr, _irqPin, _flags, _param)              // NO-OP
-#define BUSDEV_REGISTER_I2C_TAG(_name, _devHw, _i2cBus, _devAddr, _irqPin, _tag, _flags, _param)    // NO-OP
-#endif
 
 /*
  * Result of one step of a sensor read made of several non-blocking transfers (status poll, trigger, data).
@@ -327,7 +283,8 @@ void spiBusDeselectDevice(const busDevice_t * dev);
  * Initialize bus hardware */
 void busInit(void);
 
-/* Finds a device in registry. First matching device is returned. Also performs the low-level initialization of the hardware (CS line for SPI) */
+/* Finds a device in registry. First matching device is returned. Also performs the low-level initialization of the hardware (CS line for SPI).
+ * Without a matching (SPI) descriptor an I2C device is built from the I2C device table (target/common_i2c_devices.c) */
 busDevice_t * busDeviceInit(busType_e bus, devHardwareType_e hw, uint8_t tag, resourceOwner_e owner);
 busDevice_t * busDeviceOpen(busType_e bus, devHardwareType_e hw, uint8_t tag);
 void busDeviceDeInit(busDevice_t * dev);

@@ -356,7 +356,7 @@ bool baroDPS310Detect(baroDev_t *baro)
     int candidateCount = 0;
 
     for (int index = 0; index < DPS310_ADDRESS_COUNT; index++) {
-        candidates[index] = busDeviceInit(BUSTYPE_ANY, DEVHW_DPS310_0 + index, 0, OWNER_BARO);
+        candidates[index] = busDeviceInit(BUSTYPE_ANY, DEVHW_DPS310, index, OWNER_BARO);
         if (candidates[index]) {
             candidateCount++;
         }

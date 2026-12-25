@@ -187,7 +187,7 @@ void pgResetFn_batteryProfiles(batteryProfile_t *instance)
     }
 }
 
-PG_REGISTER_WITH_RESET_TEMPLATE(batteryMetersConfig_t, batteryMetersConfig, PG_BATTERY_METERS_CONFIG, 5);
+PG_REGISTER_WITH_RESET_TEMPLATE(batteryMetersConfig_t, batteryMetersConfig, PG_BATTERY_METERS_CONFIG, 6);
 
 PG_RESET_TEMPLATE(batteryMetersConfig_t, batteryMetersConfig,
 
@@ -207,7 +207,6 @@ PG_RESET_TEMPLATE(batteryMetersConfig_t, batteryMetersConfig,
 #ifdef USE_INA226
     .ina226 = {
         .shuntResistanceMicroOhm = INA226_SHUNT_RES_UOHM_DEFAULT,
-        .i2cAddress = INA226_I2C_ADDRESS,
     },
 #endif
 
@@ -240,7 +239,7 @@ void batteryInit(void)
     ina226Configured = ina226Configured || batteryMetersConfig()->voltage.type == VOLTAGE_SENSOR_INA226;
 #endif
     if (ina226Configured) {
-        ina226Detected = ina226Init(&ina226Dev, batteryMetersConfig()->ina226.i2cAddress);
+        ina226Detected = ina226Init(&ina226Dev);
     }
 #endif
 }

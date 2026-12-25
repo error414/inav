@@ -21,6 +21,7 @@ extern "C" {
     #include "drivers/ina226.h"
 }
 
+#define INA226_TEST_I2C_ADDRESS      0x40
 #define INA226_REG_SHUNT_VOLTAGE     0x01
 #define INA226_REG_BUS_VOLTAGE       0x02
 #define INA226_REG_MANUFACTURER_ID   0xFE
@@ -31,6 +32,7 @@ static uint16_t fakeRegisters[256];
 static bool fakeRegisterReadable[256];
 static bool fakeInitSucceeds;
 static bool fakeDeInitCalled;
+static uint8_t fakeI2cAddress;     // the address busDeviceInit() hands out, from the registration or the user setting
 
 static void resetFakeBus(void)
 {
@@ -41,6 +43,7 @@ static void resetFakeBus(void)
     fakeBusDevice.busType = BUSTYPE_I2C;
     fakeInitSucceeds = true;
     fakeDeInitCalled = false;
+    fakeI2cAddress = INA226_TEST_I2C_ADDRESS;
 }
 
 static void setFakeRegister(uint8_t reg, uint16_t value)
@@ -57,7 +60,12 @@ extern "C" {
         EXPECT_EQ(0, tag);
         EXPECT_EQ(OWNER_CURRENT_METER, owner);
 
-        return fakeInitSucceeds ? &fakeBusDevice : nullptr;
+        if (!fakeInitSucceeds) {
+            return nullptr;
+        }
+
+        fakeBusDevice.busdev.i2c.address = fakeI2cAddress;
+        return &fakeBusDevice;
     }
 
     void busDeviceDeInit(busDevice_t *dev)
@@ -87,8 +95,10 @@ TEST(INA226, DetectsExpectedIds)
     setFakeRegister(INA226_REG_MANUFACTURER_ID, 0x5449);
     setFakeRegister(INA226_REG_DIE_ID, 0x2260);
 
+    fakeI2cAddress = 0x45;
+
     ina226Dev_t dev = {};
-    EXPECT_TRUE(ina226Init(&dev, 0x45));
+    EXPECT_TRUE(ina226Init(&dev));
     EXPECT_EQ(&fakeBusDevice, dev.busDev);
     EXPECT_EQ(0x45, dev.busDev->busdev.i2c.address);
     EXPECT_FALSE(fakeDeInitCalled);
@@ -101,7 +111,7 @@ TEST(INA226, RejectsUnexpectedIds)
     setFakeRegister(INA226_REG_DIE_ID, 0x2260);
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, INA226_DEFAULT_I2C_ADDRESS));
+    EXPECT_FALSE(ina226Init(&dev));
     EXPECT_EQ(nullptr, dev.busDev);
     EXPECT_TRUE(fakeDeInitCalled);
 }
@@ -112,7 +122,7 @@ TEST(INA226, RejectsReadFailureDuringDetection)
     setFakeRegister(INA226_REG_MANUFACTURER_ID, 0x5449);
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, INA226_DEFAULT_I2C_ADDRESS));
+    EXPECT_FALSE(ina226Init(&dev));
     EXPECT_EQ(nullptr, dev.busDev);
     EXPECT_TRUE(fakeDeInitCalled);
 }
@@ -127,10 +137,21 @@ TEST(INA226, ConvertsBusVoltage)
 TEST(INA226, RejectsInvalidI2cAddress)
 {
     resetFakeBus();
+    setFakeRegister(INA226_REG_MANUFACTURER_ID, 0x5449);
+    setFakeRegister(INA226_REG_DIE_ID, 0x2260);
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, 0x3F));
-    EXPECT_FALSE(ina226Init(&dev, 0x50));
+
+    fakeI2cAddress = INA226_I2C_ADDRESS_MIN - 1;
+    EXPECT_FALSE(ina226Init(&dev));
+    EXPECT_EQ(nullptr, dev.busDev);
+    EXPECT_TRUE(fakeDeInitCalled);
+
+    fakeDeInitCalled = false;
+    fakeI2cAddress = INA226_I2C_ADDRESS_MAX + 1;
+    EXPECT_FALSE(ina226Init(&dev));
+    EXPECT_EQ(nullptr, dev.busDev);
+    EXPECT_TRUE(fakeDeInitCalled);
 }
 
 TEST(INA226, ReadsBusVoltageBigEndian)
