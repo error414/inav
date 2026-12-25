@@ -26,6 +26,9 @@
 // Use target-specific hardware descriptors (don't use common_hardware.h)
 #define USE_TARGET_HARDWARE_DESCRIPTORS
 
+// Registers bus devices on its own, the user must not move I2C devices to another bus
+#undef ALLOW_I2C_SET_BY_USER
+
 #define LED0   PE0
 
 #define BEEPER   PD15

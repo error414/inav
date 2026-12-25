@@ -54,7 +54,7 @@ static bool deviceDetect(busDevice_t *busDev)
 
 bool pcf8574Init(void)
 {
-    busDev = busDeviceInit(BUSTYPE_I2C, DEVHW_PCF8574, 0, 0);
+    busDev = busDeviceInit(BUSTYPE_I2C, DEVHW_PCF8574, 0, OWNER_IO_EXPANDER);
     if (busDev == NULL)
     {
         DEBUG_SET(DEBUG_PCF8574, 0, 1);

@@ -500,6 +500,75 @@ groups:
         min: ADC_CHN_NONE
         max: ADC_CHN_MAX
 
+  - name: PG_I2C_DEVICE_CONFIG
+    type: i2cDeviceConfig_t
+    headers: ["drivers/i2c_device_config.h"]
+    condition: USE_I2C_DEVICE_CONFIG
+    members:
+      - name: baro_i2c_bus
+        description: "Hardware I2C bus the barometer is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_BARO]
+        condition: USE_BARO
+        min: 0
+        max: 4
+      - name: mag_i2c_bus
+        description: "Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_MAG]
+        condition: USE_MAG
+        min: 0
+        max: 4
+      - name: pitot_i2c_bus
+        description: "Hardware I2C bus the pitot (airspeed) sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_PITOT]
+        condition: USE_PITOT
+        min: 0
+        max: 4
+      - name: rangefinder_i2c_bus
+        description: "Hardware I2C bus the rangefinder is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_RANGEFINDER]
+        condition: USE_RANGEFINDER
+        min: 0
+        max: 4
+      - name: temperature_i2c_bus
+        description: "Hardware I2C bus the temperature sensor (LM75, DS2482) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_TEMPERATURE]
+        condition: USE_TEMPERATURE_SENSOR
+        min: 0
+        max: 4
+      - name: current_meter_i2c_bus
+        description: "Hardware I2C bus the current meter (INA226) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_CURRENT_METER]
+        condition: USE_INA226
+        min: 0
+        max: 4
+      - name: oled_i2c_bus
+        description: "Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_OLED]
+        condition: USE_OLED_UG2864
+        min: 0
+        max: 4
+      - name: irlock_i2c_bus
+        description: "Hardware I2C bus the IR-Lock sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_IRLOCK]
+        condition: USE_IRLOCK
+        min: 0
+        max: 4
+      - name: io_expander_i2c_bus
+        description: "Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored."
+        default_value: 0
+        field: bus[I2C_DEVICE_FAMILY_IO_EXPANDER]
+        condition: USE_I2C_IO_EXPANDER
+        min: 0
+        max: 4
+
   - name: PG_ACCELEROMETER_CONFIG
     type: accelerometerConfig_t
     headers: ["sensors/acceleration.h"]
@@ -1098,7 +1167,7 @@ groups:
         min: 1
         max: 4294967295
       - name: ina_address
-        description: "INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with the `i2c_device` CLI command."
+        description: "INA226 7-bit I2C address. On boards with more than one I2C bus the bus is selected with `current_meter_i2c_bus`."
         default_value: :target
         field: ina226.i2cAddress
         condition: USE_INA226
