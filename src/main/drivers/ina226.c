@@ -80,38 +80,9 @@ bool ina226Detect(ina226Dev_t *dev)
         && (dieId & INA226_DIE_ID_MASK) == INA226_DIE_ID;
 }
 
-static bool ina226I2cBusIsEnabled(I2CDevice i2cBus)
+bool ina226Init(ina226Dev_t *dev, uint8_t i2cAddress)
 {
-    switch (i2cBus) {
-#ifdef USE_I2C_DEVICE_1
-    case I2CDEV_1:
-        return true;
-#endif
-#ifdef USE_I2C_DEVICE_2
-    case I2CDEV_2:
-        return true;
-#endif
-#ifdef USE_I2C_DEVICE_3
-    case I2CDEV_3:
-        return true;
-#endif
-#ifdef USE_I2C_DEVICE_4
-    case I2CDEV_4:
-        return true;
-#endif
-    default:
-        return false;
-    }
-}
-
-bool ina226Init(ina226Dev_t *dev, uint8_t i2cBus, uint8_t i2cAddress)
-{
-    if (!dev || i2cBus < 1 || i2cBus > I2CDEV_COUNT || i2cAddress < 0x40 || i2cAddress > 0x4F) {
-        return false;
-    }
-
-    const I2CDevice i2cDevice = (I2CDevice)(i2cBus - 1);
-    if (!ina226I2cBusIsEnabled(i2cDevice)) {
+    if (!dev || i2cAddress < 0x40 || i2cAddress > 0x4F) {
         return false;
     }
 
@@ -121,7 +92,6 @@ bool ina226Init(ina226Dev_t *dev, uint8_t i2cBus, uint8_t i2cAddress)
         return false;
     }
 
-    dev->busDev->busdev.i2c.i2cBus = i2cDevice;
     dev->busDev->busdev.i2c.address = i2cAddress;
 
     if (!ina226Detect(dev)) {

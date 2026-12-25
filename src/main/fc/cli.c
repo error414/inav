@@ -58,6 +58,7 @@ bool cliMode = false;
 #include "drivers/bus_i2c.h"
 #include "drivers/compass/compass.h"
 #include "drivers/flash.h"
+#include "drivers/i2c_device_config.h"
 #include "drivers/io.h"
 #include "drivers/io_impl.h"
 #include "drivers/light_ws2811strip.h"
@@ -1399,6 +1400,90 @@ static void cliRxRange(char *cmdline)
         }
     }
 }
+
+#ifdef USE_I2C_DEVICE_CONFIG
+static void printI2cDevice(uint8_t dumpMask, const i2cDeviceConfig_t *configs, const i2cDeviceConfig_t *defaultConfigs)
+{
+    const char *format = "i2c_device %u %s %u";
+    for (uint8_t i = 0; i < I2C_DEVICE_CONFIG_SLOT_COUNT; i++) {
+        bool equalsDefault = false;
+        if (defaultConfigs) {
+            equalsDefault = configs[i].device == defaultConfigs[i].device && configs[i].bus == defaultConfigs[i].bus;
+            cliDefaultPrintLinef(dumpMask, equalsDefault, format, i, i2cDeviceConfigName(defaultConfigs[i].device), defaultConfigs[i].bus);
+        }
+        cliDumpPrintLinef(dumpMask, equalsDefault, format, i, i2cDeviceConfigName(configs[i].device), configs[i].bus);
+    }
+}
+
+static void clearI2cDeviceSlot(uint8_t index)
+{
+    i2cDeviceConfigMutable(index)->device = I2C_DEVICE_NONE;
+    i2cDeviceConfigMutable(index)->bus = 0;
+}
+
+static int findI2cDeviceSlot(uint8_t device)
+{
+    for (int i = 0; i < I2C_DEVICE_CONFIG_SLOT_COUNT; i++) {
+        if (i2cDeviceConfig(i)->device == device) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+static void setI2cDeviceSlot(uint8_t index, const char *deviceArg)
+{
+    const size_t nameLength = strcspn(deviceArg, " ");
+    if (nameLength == 4 && sl_strncasecmp(deviceArg, "NONE", 4) == 0) {
+        clearI2cDeviceSlot(index);
+        return;
+    }
+
+    const char *busArg = nextArg(deviceArg);
+    const uint8_t device = i2cDeviceConfigFind(deviceArg, nameLength);
+    const int bus = busArg ? fastA2I(busArg) : 0;
+    const int usedSlot = findI2cDeviceSlot(device);
+
+    if (!busArg) {
+        cliShowParseError();
+    } else if (device == I2C_DEVICE_NONE) {
+        cliPrintErrorLinef("Unknown I2C device");
+    } else if (!i2cDeviceConfigHasDescriptor(device)) {
+        cliPrintErrorLinef("%s is not an I2C device on this board", i2cDeviceConfigName(device));
+    } else if (!i2cDeviceConfigBusIsEnabled(bus)) {
+        cliPrintErrorLinef("I2C bus %d is not available on this board", bus);
+    } else {
+        if (usedSlot >= 0) {
+            clearI2cDeviceSlot(usedSlot);
+        }
+        i2cDeviceConfigMutable(index)->device = device;
+        i2cDeviceConfigMutable(index)->bus = bus;
+    }
+}
+
+static void cliI2cDevice(char *cmdline)
+{
+    if (isEmpty(cmdline)) {
+        printI2cDevice(DUMP_MASTER, i2cDeviceConfig(0), NULL);
+    } else if (sl_strcasecmp(cmdline, "reset") == 0) {
+        for (uint8_t i = 0; i < I2C_DEVICE_CONFIG_SLOT_COUNT; i++) {
+            clearI2cDeviceSlot(i);
+        }
+    } else {
+        const int index = fastA2I(cmdline);
+        const char *deviceArg = nextArg(cmdline);
+
+        if (index < 0 || index >= I2C_DEVICE_CONFIG_SLOT_COUNT) {
+            cliShowArgumentRangeError("index", 0, I2C_DEVICE_CONFIG_SLOT_COUNT - 1);
+        } else if (!deviceArg) {
+            cliShowParseError();
+        } else {
+            setI2cDeviceSlot(index, deviceArg);
+        }
+    }
+}
+#endif
 
 #ifdef USE_TEMPERATURE_SENSOR
 static void printTempSensor(uint8_t dumpMask, const tempSensorConfig_t *tempSensorConfigs, const tempSensorConfig_t *defaultTempSensorConfigs)
@@ -4726,6 +4811,11 @@ static void printConfig(const char *cmdline, bool doDiff)
         printTempSensor(dumpMask, tempSensorConfig_CopyArray, tempSensorConfig(0));
 #endif
 
+#ifdef USE_I2C_DEVICE_CONFIG
+        cliPrintHashLine("i2c_device");
+        printI2cDevice(dumpMask, i2cDeviceConfig_CopyArray, i2cDeviceConfig(0));
+#endif
+
 #if defined(NAV_NON_VOLATILE_WAYPOINT_STORAGE) && defined(NAV_NON_VOLATILE_WAYPOINT_CLI)
         cliPrintHashLine("Mission Control Waypoints [wp]");
         printWaypoints(dumpMask, posControl.waypointList, nonVolatileWaypointList(0));
@@ -5520,6 +5610,9 @@ const clicmd_t cmdTable[] = {
     CLI_COMMAND_DEF("gpssats", "show GPS satellites", NULL, cliUbloxPrintSatelites),
 #endif
     CLI_COMMAND_DEF("help", NULL, NULL, cliHelp),
+#ifdef USE_I2C_DEVICE_CONFIG
+    CLI_COMMAND_DEF("i2c_device", "set the I2C bus of a device", "<index> <device> <bus> | <index> NONE | reset", cliI2cDevice),
+#endif
 #ifdef USE_LED_STRIP
     CLI_COMMAND_DEF("led", "configure leds", NULL, cliLed),
 #endif

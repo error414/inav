@@ -25,10 +25,6 @@
 /** IMU **/
 #if !defined(USE_TARGET_IMU_HARDWARE_DESCRIPTORS)
 
-    #if !defined(MPU_ADDRESS)
-    #define MPU_ADDRESS 0x68
-    #endif
-
     #if defined(USE_IMU_MPU6000)
         #if !defined(MPU6000_EXTI_PIN)
             #define MPU6000_EXTI_PIN NONE
@@ -42,8 +38,6 @@
             #define MPU6500_EXTI_PIN NONE
         #endif
         BUSDEV_REGISTER_SPI(busdev_mpu6500,     DEVHW_MPU6500,      MPU6500_SPI_BUS,    MPU6500_CS_PIN,     MPU6500_EXTI_PIN,  DEVFLAGS_NONE,  IMU_MPU6500_ALIGN);
-        #elif defined(MPU6500_I2C_BUS)
-        BUSDEV_REGISTER_I2C(busdev_mpu6500,     DEVHW_MPU6500,      MPU6500_I2C_BUS,    MPU_ADDRESS,        NONE,  DEVFLAGS_NONE,  IMU_MPU6500_ALIGN);
         #endif
     #endif
 
@@ -53,8 +47,6 @@
             #define MPU9250_EXTI_PIN NONE
         #endif
         BUSDEV_REGISTER_SPI(busdev_mpu9250,     DEVHW_MPU9250,      MPU9250_SPI_BUS,    MPU9250_CS_PIN,     MPU9250_EXTI_PIN,  DEVFLAGS_NONE,  IMU_MPU9250_ALIGN);
-        #elif defined(MPU9250_I2C_BUS)
-        BUSDEV_REGISTER_I2C(busdev_mpu9250,     DEVHW_MPU9250,      MPU9250_I2C_BUS,    MPU_ADDRESS,        NONE,  DEVFLAGS_NONE,  IMU_MPU9250_ALIGN);
         #endif
     #endif
 
@@ -75,8 +67,6 @@
     #if defined(USE_IMU_BMI160)
         #if defined(BMI160_SPI_BUS)
         BUSDEV_REGISTER_SPI(busdev_bmi160,      DEVHW_BMI160,       BMI160_SPI_BUS,     BMI160_CS_PIN,      NONE,  DEVFLAGS_NONE,  IMU_BMI160_ALIGN);
-        #elif defined(BMI160_I2C_BUS)
-        BUSDEV_REGISTER_I2C(busdev_bmi160,      DEVHW_BMI160,       BMI160_I2C_BUS,     0x68,               NONE,  DEVFLAGS_NONE,  IMU_BMI160_ALIGN);
         #endif
     #endif
 
@@ -84,8 +74,6 @@
         #if defined(BMI088_SPI_BUS)
         BUSDEV_REGISTER_SPI(busdev_bmi088_gyro, DEVHW_BMI088_GYRO,  BMI088_SPI_BUS,     BMI088_GYRO_CS_PIN, NONE,  DEVFLAGS_NONE,  IMU_BMI088_ALIGN);
         BUSDEV_REGISTER_SPI(busdev_bmi088_acc,  DEVHW_BMI088_ACC,   BMI088_SPI_BUS,     BMI088_ACC_CS_PIN,  NONE,  DEVFLAGS_NONE,  IMU_BMI088_ALIGN);
-        #elif defined(BMI088_I2C_BUS)
-        BUSDEV_REGISTER_I2C(busdev_bmi088,      DEVHW_BMI088,       BMI088_I2C_BUS,     0x68,               NONE,  DEVFLAGS_NONE,  IMU_BMI088_ALIGN);
         #endif
     #endif
 

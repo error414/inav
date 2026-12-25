@@ -110,6 +110,8 @@ main_sources(COMMON_SRC
 
     drivers/ina226.c
     drivers/ina226.h
+    drivers/i2c_device_config.c
+    drivers/i2c_device_config.h
 
     drivers/barometer/barometer.h
     drivers/barometer/barometer_bmp085.c

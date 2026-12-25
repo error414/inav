@@ -88,9 +88,8 @@ TEST(INA226, DetectsExpectedIds)
     setFakeRegister(INA226_REG_DIE_ID, 0x2260);
 
     ina226Dev_t dev = {};
-    EXPECT_TRUE(ina226Init(&dev, 2, 0x45));
+    EXPECT_TRUE(ina226Init(&dev, 0x45));
     EXPECT_EQ(&fakeBusDevice, dev.busDev);
-    EXPECT_EQ(I2CDEV_2, dev.busDev->busdev.i2c.i2cBus);
     EXPECT_EQ(0x45, dev.busDev->busdev.i2c.address);
     EXPECT_FALSE(fakeDeInitCalled);
 }
@@ -102,7 +101,7 @@ TEST(INA226, RejectsUnexpectedIds)
     setFakeRegister(INA226_REG_DIE_ID, 0x2260);
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, 1, INA226_DEFAULT_I2C_ADDRESS));
+    EXPECT_FALSE(ina226Init(&dev, INA226_DEFAULT_I2C_ADDRESS));
     EXPECT_EQ(nullptr, dev.busDev);
     EXPECT_TRUE(fakeDeInitCalled);
 }
@@ -113,7 +112,7 @@ TEST(INA226, RejectsReadFailureDuringDetection)
     setFakeRegister(INA226_REG_MANUFACTURER_ID, 0x5449);
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, 1, INA226_DEFAULT_I2C_ADDRESS));
+    EXPECT_FALSE(ina226Init(&dev, INA226_DEFAULT_I2C_ADDRESS));
     EXPECT_EQ(nullptr, dev.busDev);
     EXPECT_TRUE(fakeDeInitCalled);
 }
@@ -125,15 +124,13 @@ TEST(INA226, ConvertsBusVoltage)
     EXPECT_EQ(583, ina226BusVoltageToCentivolts(0x1234));
 }
 
-TEST(INA226, RejectsInvalidOrDisabledI2cConfiguration)
+TEST(INA226, RejectsInvalidI2cAddress)
 {
     resetFakeBus();
 
     ina226Dev_t dev = {};
-    EXPECT_FALSE(ina226Init(&dev, 0, INA226_DEFAULT_I2C_ADDRESS));
-    EXPECT_FALSE(ina226Init(&dev, 3, INA226_DEFAULT_I2C_ADDRESS));
-    EXPECT_FALSE(ina226Init(&dev, 1, 0x3F));
-    EXPECT_FALSE(ina226Init(&dev, 1, 0x50));
+    EXPECT_FALSE(ina226Init(&dev, 0x3F));
+    EXPECT_FALSE(ina226Init(&dev, 0x50));
 }
 
 TEST(INA226, ReadsBusVoltageBigEndian)

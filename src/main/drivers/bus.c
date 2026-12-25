@@ -30,6 +30,7 @@
 #include "common/memory.h"
 
 #include "drivers/bus.h"
+#include "drivers/i2c_device_config.h"
 #include "drivers/io.h"
 
 #define BUSDEV_MAX_DEVICES 16
@@ -79,7 +80,11 @@ static bool busDevInit_I2C(busDevice_t * dev, const busDeviceDescriptor_t * desc
 {
     dev->busType = descriptor->busType;
     dev->irqPin = IOGetByTag(descriptor->irqPin);
+#ifdef USE_I2C_DEVICE_CONFIG
+    dev->busdev.i2c.i2cBus = i2cDeviceConfigBus(descriptor->devHwType, descriptor->busdev.i2c.i2cBus);
+#else
     dev->busdev.i2c.i2cBus = descriptor->busdev.i2c.i2cBus;
+#endif
     dev->busdev.i2c.address = descriptor->busdev.i2c.address;
     return true;
 }
