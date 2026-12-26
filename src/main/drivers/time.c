@@ -23,6 +23,7 @@
  *
  */
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "platform.h"
@@ -40,6 +41,9 @@ uint32_t usTicks = 0;
 // current uptime for 1kHz systick timer. will rollover after 49 days. hopefully we won't care.
 STATIC_UNIT_TESTED volatile timeMs_t sysTickUptime = 0;
 STATIC_UNIT_TESTED volatile uint32_t sysTickValStamp = 0;
+
+// See delaySetHook()
+static void (*delayHook)(void) = NULL;
 
 // Return system uptime in milliseconds (rollover in 49 days)
 timeMs_t millis(void)
@@ -167,8 +171,17 @@ void delayMicroseconds(timeUs_t us)
 }
 #endif
 
+void delaySetHook(void (*hook)(void))
+{
+    delayHook = hook;
+}
+
 void delay(timeMs_t ms)
 {
-    while (ms--)
+    while (ms--) {
         delayMicroseconds(1000);
+        if (delayHook) {
+            delayHook();
+        }
+    }
 }

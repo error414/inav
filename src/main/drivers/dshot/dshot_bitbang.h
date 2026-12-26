@@ -46,6 +46,11 @@ bool dshotBitbangMotorIsConfigured(uint8_t motorIndex);
 // port and gives each group a pacer channel and a DMA channel. On false nothing sends;
 // the motor driver then releases this driver and falls back to its timers.
 bool dshotBitbangPostInit(void);
+// The same right after the motors are set up, but only with resources no later user can ask
+// for: a pacer timer whose every pin already has an owner, DMA channels no timer output of
+// the target and not the ADC is set to. True when frames can go out from now on; on false
+// nothing is kept and dshotBitbangPostInit() picks as before.
+bool dshotBitbangEarlyPostInit(void);
 // The output a motor was handed over with, for that fallback; false if it never was
 bool dshotBitbangGetMotorOutput(uint8_t motorIndex, const struct timerHardware_s **timHw, bool *enableOutput);
 // Give back every timer and DMA channel taken and go inactive

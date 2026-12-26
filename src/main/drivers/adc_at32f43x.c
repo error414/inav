@@ -33,10 +33,6 @@
 #include "adc.h"
 #include "adc_impl.h"
 
-#if !defined(ADC1_DMA_STREAM)
-#define ADC1_DMA_STREAM DMA2_CHANNEL1
-#endif
-
 static adcDevice_t adcHardware[ADCDEV_COUNT] = {
     { .ADCx = ADC1, .rccADC = RCC_APB2(ADC1), .rccDMA = RCC_AHB1(DMA2), .DMAy_Channelx = ADC1_DMA_STREAM, .dmaMuxid= DMAMUX_DMAREQ_ID_ADC1,.enabled = false, .usedChannelCount = 0 },
 };

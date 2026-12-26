@@ -391,6 +391,10 @@ void init(void)
     // Initialize motor and servo outpus
     if (pwmMotorAndServoInit()) {
         DISABLE_ARMING_FLAG(ARMING_DISABLED_PWM_OUTPUT_ERROR);
+#if defined(USE_DSHOT) && !defined(RP2350)
+        // DSHOT stop frames from here to the end of the init
+        pwmMotorStartInitFrames();
+#endif
     }
     else {
         ENABLE_ARMING_FLAG(ARMING_DISABLED_PWM_OUTPUT_ERROR);
@@ -876,6 +880,11 @@ void init(void)
 #endif
 
     statsInit();
+
+#if !defined(SITL_BUILD) && defined(USE_DSHOT) && !defined(RP2350)
+    // The scheduler sends the motor frames from here on
+    pwmMotorStopInitFrames();
+#endif
 
     // Last, once every other user of the DMA streams has its own
     gyroStartDataReady();

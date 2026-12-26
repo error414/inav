@@ -31,6 +31,7 @@
 #include "drivers/io.h"
 #include "drivers/pwm_mapping.h"
 #include "drivers/pwm_output.h"
+#include "drivers/time.h"
 #include "drivers/timer.h"
 
 #include "io/motor_srxl2.h"
@@ -69,6 +70,12 @@ static uint16_t beeperFrequency = 0;
 static uint8_t allocatedOutputPortCount = 0;
 
 static bool pwmMotorsEnabled = true;
+
+#ifdef USE_DSHOT
+// The DSHOT streams belong to the flash-write handling (pwmSetMotorDMACircular()):
+// no frames from the init hook meanwhile
+static bool pwmMotorDmaCircular = false;
+#endif
 
 static void pwmOutConfigTimer(pwmOutputPort_t * p, TCH_t * tch, uint32_t hz, uint16_t period, uint16_t value)
 {
@@ -179,7 +186,13 @@ void pwmSetMotorDMACircular(bool circular)
 {
 #ifdef USE_DSHOT
     if (isMotorProtocolDshot()) {
+        if (circular) {
+            pwmMotorDmaCircular = true;
+        }
         dshotSetDMACircular(circular);
+        if (!circular) {
+            pwmMotorDmaCircular = false;
+        }
     }
 #else
     UNUSED(circular);
@@ -362,6 +375,45 @@ bool pwmMotorPostInit(void)
     }
 #endif
     return true;
+}
+
+#ifdef USE_DSHOT
+// Runs from delay() while fc_init blocks. The motor values are still the zero dshotInit()
+// left, so this is the DSHOT stop value, at the rate of the motor update or of the waits,
+// whichever is slower.
+static void pwmMotorInitFramesHook(void)
+{
+    // delay() from inside the motor update must not come back here
+    static bool busy = false;
+
+    if (busy || pwmMotorDmaCircular) {
+        return;
+    }
+
+    busy = true;
+    dshotCompleteMotorUpdate(pwmMotorsEnabled);
+    busy = false;
+}
+#endif
+
+// Right after the motors are set up (fc_init): an ESC powered together with the board gets
+// frames during the rest of the init, instead of seconds of silence after which AM32 for one
+// restarts. Only the waits in delay() carry frames; a busy wait elsewhere leaves a gap.
+void pwmMotorStartInitFrames(void)
+{
+#ifdef USE_DSHOT
+    if (isMotorProtocolDshot() && dshotMotorEarlyPostInit()) {
+        delaySetHook(pwmMotorInitFramesHook);
+    }
+#endif
+}
+
+// Before the scheduler takes over the motor update
+void pwmMotorStopInitFrames(void)
+{
+#ifdef USE_DSHOT
+    delaySetHook(NULL);
+#endif
 }
 
 // Helper function for ESC passthrough

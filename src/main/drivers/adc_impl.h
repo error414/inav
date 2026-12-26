@@ -28,6 +28,11 @@
 #define ADC_TAG_MAP_COUNT 10
 #endif
 
+// Here rather than in adc_at32f43x.c: the bitbang DSHOT driver keeps off this channel too
+#if defined(AT32F43x) && !defined(ADC1_DMA_STREAM)
+#define ADC1_DMA_STREAM DMA2_CHANNEL1
+#endif
+
 #if defined(STM32H7)
 #define ADC_VALUES_ALIGNMENT(def) DMA_RAM def __attribute__ ((aligned (32)))
 #else

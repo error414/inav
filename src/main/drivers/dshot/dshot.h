@@ -38,6 +38,10 @@ void dshotInit(motorPwmProtocolTypes_e protocol, uint32_t updateRateHz);
 // driver does. True when the motor got its output; frames only go out on a timer channel
 // once its DMA is set up as well.
 bool dshotMotorConfig(const struct timerHardware_s *timHw, uint8_t motorIndex, bool enableOutput);
+// Right after the motors are set up (fc_init): true when frames can go out from now on.
+// The timer channels can; the bitbang driver only if it gets a pacer and DMA channels
+// nothing later in fc_init can ask for, otherwise it picks in dshotMotorPostInit().
+bool dshotMotorEarlyPostInit(void);
 // After every other timer and DMA user has had its pick (fc_init): the bitbang driver takes
 // what is left, or the motors go back to plain DSHOT on their timers. False if that fails too.
 bool dshotMotorPostInit(void);

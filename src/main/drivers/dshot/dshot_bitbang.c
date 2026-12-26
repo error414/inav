@@ -57,6 +57,8 @@
 #include "common/maths.h"
 #include "common/utils.h"
 
+#include "drivers/adc.h"
+#include "drivers/adc_impl.h"
 #include "drivers/dshot/bidir_dshot.h"
 #include "drivers/dma.h"
 #include "drivers/dshot/dshot_bitbang.h"
@@ -195,6 +197,7 @@ static DMA_RAM uint16_t bbInputBuffers[BB_MAX_PORTS][BB_INPUT_BUFFER_LENGTH];
 
 static bool bbActive = false;           // selected for this boot
 static bool bbReady = false;            // port groups set up, frames may go out
+static bool bbEarlyPick = false;        // dshotBitbangEarlyPostInit() is picking pacers and DMA
 static dshotBitbangStatus_e bbStatus = DSHOT_BITBANG_STATUS_OK;
 static uint32_t bbOutputStateHz;        // pacer rate while sending: three states per bit
 static uint32_t bbInputSampleHz;        // pacer rate while sampling
@@ -245,6 +248,25 @@ static bool bbTimerIsFree(tmr_type *tim)
     }
 
     return true;
+}
+
+// Early pick: every pin the target routes to the timer already has an owner. A free pin can
+// still go to the LED strip, the PWM beeper or a PINIO later in fc_init, and that user
+// would find its timer reprogrammed as a pacer.
+static bool bbTimerPinsTaken(tmr_type *tim)
+{
+    for (int i = 0; i < timerHardwareCount; i++) {
+        if (timerHardware[i].tim == tim && IOGetOwner(IOGetByTag(timerHardware[i].tag)) == OWNER_FREE) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static bool bbPacerTimerUsable(tmr_type *tim)
+{
+    return bbTimerIsFree(tim) && (!bbEarlyPick || bbTimerPinsTaken(tim));
 }
 
 static bbPacer_t *bbPacerGet(tmr_type *tim, uint16_t outputPeriod)
@@ -304,6 +326,19 @@ static void bbPacerChannelInit(const bbPacerChannel_t *pacerChannel)
     tmr_channel_enable(tim, channel, TRUE);
 }
 
+// Early pick: the timer outputs of the target and the ADC take their DMA channel by number
+// later in fc_init, not whichever one is free, so none of those
+static bool bbDmaClaimedLater(DMA_t dma)
+{
+    for (int i = 0; i < timerHardwareCount; i++) {
+        if (timerHardware[i].dmaTag != DMA_NONE && dmaGetByTag(timerHardware[i].dmaTag) == dma) {
+            return true;
+        }
+    }
+
+    return dma == dmaGetByRef(ADC1_DMA_STREAM);
+}
+
 static DMA_t bbFindFreeDma(void)
 {
     for (unsigned index = 0; ; index++) {
@@ -311,7 +346,7 @@ static DMA_t bbFindFreeDma(void)
         if (dma == NULL) {
             return NULL;
         }
-        if (dmaGetOwner(dma) == OWNER_FREE) {
+        if (dmaGetOwner(dma) == OWNER_FREE && !(bbEarlyPick && bbDmaClaimedLater(dma))) {
             return dma;
         }
     }
@@ -494,7 +529,7 @@ static bbPort_t *bbPortGet(IO_t io)
     const bbPacerChannel_t *pacerChannel = NULL;
     for (unsigned i = 0; i < ARRAYLEN(bbPacerChannels) && pacerChannel == NULL; i++) {
         const bbPacerChannel_t *candidate = &bbPacerChannels[i];
-        if (!bbTimerIsFree(candidate->tim)) {
+        if (!bbPacerTimerUsable(candidate->tim)) {
             continue;
         }
         bool taken = false;
@@ -653,11 +688,10 @@ bool dshotBitbangGetMotorOutput(uint8_t motorIndex, const timerHardware_t **timH
     return true;
 }
 
-void dshotBitbangRelease(void)
+// Port groups that were set up before a failed pick: hand their DMA channels back and
+// leave the channels silent. The pins stay parked GPIO outputs.
+static void bbReleasePorts(void)
 {
-    // Port groups that were set up before the failure: hand their DMA channels back and
-    // leave the channels silent. The pin stays a parked GPIO output; the timer driver
-    // reconfigures it as its alternate function.
     for (int i = 0; i < bbPortCount; i++) {
         bbPort_t *port = &bbPorts[i];
         tmr_dma_request_enable(port->pacer->tim, port->dmaSource, FALSE);
@@ -681,12 +715,19 @@ void dshotBitbangRelease(void)
     bbPacerCount = 0;
     bbFrameInFlight = false;
     bbReady = false;
+}
+
+void dshotBitbangRelease(void)
+{
+    // The timer driver reconfigures the parked pins as its alternate function
+    bbReleasePorts();
     bbActive = false;
 }
 
 bool dshotBitbangPostInit(void)
 {
-    if (!bbActive) {
+    // Already set up by dshotBitbangEarlyPostInit()
+    if (!bbActive || bbReady) {
         return true;
     }
 
@@ -713,6 +754,26 @@ bool dshotBitbangPostInit(void)
     // The pins stay parked until the first frame
     bbReady = true;
     return true;
+}
+
+bool dshotBitbangEarlyPostInit(void)
+{
+    if (!bbActive) {
+        return false;
+    }
+
+    bbEarlyPick = true;
+    const bool ready = dshotBitbangPostInit();
+    bbEarlyPick = false;
+
+    if (!ready) {
+        // Not a failure yet: dshotBitbangPostInit() picks again from everything that is
+        // left at the end of fc_init
+        bbReleasePorts();
+        bbStatus = DSHOT_BITBANG_STATUS_OK;
+    }
+
+    return ready;
 }
 
 void dshotBitbangWrite(uint8_t motorIndex, uint16_t packet)

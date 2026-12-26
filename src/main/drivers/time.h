@@ -29,6 +29,9 @@ extern uint32_t usTicks;
 void delayMicroseconds(timeUs_t us);
 void delayNanos(timeDelta_t ns);
 void delay(timeMs_t ms);
+// Called by delay() after every millisecond it waits; NULL for none. Only drivers/time.c
+// implements it, not SITL or RP2350.
+void delaySetHook(void (*hook)(void));
 
 timeUs_t micros(void);
 timeUs_t microsISR(void);

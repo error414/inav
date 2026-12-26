@@ -910,6 +910,16 @@ bool dshotMotorConfig(const timerHardware_t *timerHardware, uint8_t motorIndex, 
     return dshotTimerMotorConfig(timerHardware, motorIndex, enableOutput);
 }
 
+bool dshotMotorEarlyPostInit(void)
+{
+#ifdef USE_DSHOT_BITBANG
+    if (dshotBitbangIsActive()) {
+        return dshotBitbangEarlyPostInit();
+    }
+#endif
+    return true;
+}
+
 // After every other timer and DMA user has had its pick (fc_init). Bitbang DSHOT needs a
 // whole spare timer: without one the motors go back to plain DSHOT on their own timer
 // channels and bidirectional telemetry stays off for this boot, rather than blocking arming
