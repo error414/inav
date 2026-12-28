@@ -48,8 +48,37 @@ A family-wide address set by the user replaces every address of every chip
 of the family, and only tag 0 of a chip is probed (see "Chips with several
 addresses"). With `*_hardware = AUTO` every chip of the family is then
 probed at that one address, so set the chip (`mag_hardware`,
-`baro_hardware`, ...) together with the address. Rangefinders, temperature
-sensors, IRLOCK and the I/O expander have no address setting.
+`baro_hardware`, ...) together with the address.
+
+What can be set per family:
+
+| Family | Owner | Bus setting | Address setting | Other |
+|---|---|---|---|---|
+| Barometer | `OWNER_BARO` | `baro_i2c_bus` | `baro_i2c_address` | `baro_bus_type` |
+| Compass | `OWNER_COMPASS` | `mag_i2c_bus` | `mag_i2c_address` | |
+| Airspeed (pitot) | `OWNER_AIRSPEED` | `pitot_i2c_bus` | `pitot_i2c_address` | |
+| Rangefinder | `OWNER_RANGEFINDER` | `rangefinder_i2c_bus` | none | |
+| Temperature (LM75, DS2482) | `OWNER_TEMPERATURE`, `OWNER_1WIRE` | `temperature_i2c_bus` | none | |
+| Current meter (INA226) | `OWNER_CURRENT_METER` | `current_meter_i2c_bus` | `current_meter_i2c_address` | |
+| OLED display (UG2864) | `OWNER_OLED_DISPLAY` | `oled_i2c_bus` | `oled_i2c_address` | |
+| IRLOCK | `OWNER_IRLOCK` | `irlock_i2c_bus` | none | |
+| I/O expander (PCF8574) | `OWNER_IO_EXPANDER` | `io_expander_i2c_bus` | none | |
+
+A setting exists only when the firmware has the family (`USE_BARO`,
+`USE_MAG`, `USE_INA226`, ...). The bus settings also need
+`USE_I2C_DEVICE_BUS_CONFIG`, that is at least two hardware I2C buses.
+
+Some families have no address setting on purpose:
+
+- **Temperature**: `temp_sensor` already gives every LM75 its own partial
+  address (tag 0 to 7 = 0x48 to 0x4F), and several of them run at the same
+  time. A family address would leave only tag 0 and would also move the
+  DS2482 1-Wire bridge, which is in the same family.
+- **Rangefinder, IRLOCK, I/O expander**: only the default address of the
+  chip is supported, an address setting has not been needed so far.
+
+The `address[]` field of `i2cDeviceConfig_t` still has a slot for every
+family. The slots without a setting stay `0`.
 
 `baro_bus_type = I2C` makes the barometer skip the board's SPI descriptors,
 so that an external I2C barometer can be used on a board with an SPI one.
