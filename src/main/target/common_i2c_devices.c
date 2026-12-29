@@ -24,8 +24,8 @@
 #include "drivers/i2c_device_config.h"
 #include "target/common_i2c_devices.h"
 
-// A family without an I2C bus on this target. I2CINVALID cannot mark it: it is also BUS_I2C_EMULATED (soft I2C)
-#define I2C_TABLE_NO_BUS    ((I2CDevice)I2CDEV_COUNT)
+// A family without an I2C bus on this target
+#define I2C_TABLE_NO_BUS    I2C_DEVICE_NO_BUS
 
 // Default bus of the barometers, a target may move a single chip with <CHIP>_I2C_BUS
 #if defined(BARO_I2C_BUS)

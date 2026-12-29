@@ -542,7 +542,7 @@ Selection of baro hardware. See Wiki Sensor auto detect and hardware failure det
 
 ### baro_i2c_bus
 
-Hardware I2C bus the barometer is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the barometer is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -718,7 +718,7 @@ ADC channel to use for analog current sensor input. Defaults to board CURRENT se
 
 ### current_meter_i2c_bus
 
-Hardware I2C bus the current meter (INA226) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the current meter (INA226) is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -2700,7 +2700,7 @@ Calculated 1G of Acc axis Z to use in INS
 
 ### io_expander_i2c_bus
 
-Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -2710,7 +2710,7 @@ Hardware I2C bus the I/O expander (PCF8574) is looked for on. 0 = the bus define
 
 ### irlock_i2c_bus
 
-Hardware I2C bus the IR-Lock sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the IR-Lock sensor is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -2963,7 +2963,7 @@ Selection of mag hardware. See Wiki Sensor auto detect and hardware failure dete
 
 ### mag_i2c_bus
 
-Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the compass is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -5367,7 +5367,7 @@ Waypoint radius [cm]. Waypoint would be considered reached if machine is within 
 
 ### oled_i2c_bus
 
-Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the OLED display (UG2864) is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -6639,7 +6639,7 @@ Selection of pitot hardware. VIRTUAL only works if a GPS is enabled.
 
 ### pitot_i2c_bus
 
-Hardware I2C bus the pitot (airspeed) sensor is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the pitot (airspeed) sensor is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -6725,7 +6725,7 @@ Selection of rangefinder hardware.
 
 ### rangefinder_i2c_bus
 
-Hardware I2C bus the rangefinder is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the rangefinder is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |
@@ -7447,7 +7447,7 @@ Which aux channel to use to change serial output & baud rate (MSP / Telemetry). 
 
 ### temperature_i2c_bus
 
-Hardware I2C bus the temperature sensor (LM75, DS2482) is looked for on. 0 = the bus defined by the board. A bus the board does not have is ignored.
+Hardware I2C bus the temperature sensor (LM75, DS2482) is looked for on. 0 = the bus defined by the board. On a bus the board does not have the device is not found.
 
 | Default | Min | Max |
 | --- | --- | --- |

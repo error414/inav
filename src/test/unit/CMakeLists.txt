@@ -215,6 +215,13 @@ set_property(SOURCE pid_apa_fallback_filter_unittest.cc PROPERTY extra_sources
 set_property(SOURCE terrain_unittest.cc PROPERTY depends "common/crc.c" "common/streambuf.c" "terrain/terrain_utils.c" "terrain/terrain_location.c" "drivers/time.c")
 set_property(SOURCE terrain_unittest.cc PROPERTY definitions TERRAIN_UNIT_TEST USE_TERRAIN USE_SDCARD USE_SDCARD_SDIO TERRAIN_GRID_BLOCK_CACHE_SIZE=8)
 
+set_property(SOURCE i2c_device_config_unittest.cc PROPERTY depends "drivers/i2c_device_config.c")
+set_property(SOURCE i2c_device_config_unittest.cc PROPERTY definitions USE_I2C USE_I2C_DEVICE_CONFIG USE_I2C_DEVICE_BUS_CONFIG USE_I2C_DEVICE_1 USE_I2C_DEVICE_2)
+
+set_property(SOURCE i2c_device_table_unittest.cc PROPERTY depends "drivers/i2c_device_config.c" "target/common_i2c_devices.c")
+set_property(SOURCE i2c_device_table_unittest.cc PROPERTY definitions USE_I2C USE_I2C_DEVICE_CONFIG USE_I2C_DEVICE_BUS_CONFIG USE_I2C_DEVICE_1 USE_I2C_DEVICE_2
+    USE_BARO_DPS310 USE_BARO_BMP280 USE_BARO_MS5611 USE_MAG_HMC5883 BARO_I2C_BUS=BUS_I2C1 MS5611_I2C_BUS=BUS_I2C2)
+
 set_property(SOURCE ina226_unittest.cc PROPERTY depends "drivers/ina226.c")
 set_property(SOURCE ina226_unittest.cc PROPERTY definitions USE_INA226 USE_I2C USE_I2C_DEVICE_1 USE_I2C_DEVICE_2 USE_HEADTRACKER)
 

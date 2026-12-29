@@ -96,8 +96,12 @@ I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus)
 
     const uint8_t bus = i2cDeviceConfig()->bus[family];
 
-    if (bus == I2C_DEVICE_CONFIG_BUS_DEFAULT || !i2cDeviceConfigBusIsEnabled(bus)) {
+    if (bus == I2C_DEVICE_CONFIG_BUS_DEFAULT) {
         return defaultBus;
+    }
+
+    if (!i2cDeviceConfigBusIsEnabled(bus)) {
+        return I2C_DEVICE_NO_BUS;
     }
 
     return (I2CDevice)(bus - 1);

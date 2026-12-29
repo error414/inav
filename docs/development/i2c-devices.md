@@ -30,7 +30,7 @@ For an I2C device, in order of priority:
 1. **The user**, per device family, from the CLI or the configurator:
    `baro_i2c_bus`, `baro_i2c_address`, `mag_i2c_bus`, ... (PG
    `i2cDeviceConfig`, `src/main/drivers/i2c_device_config.c`). `0` keeps
-   the default. A bus the board does not have is ignored. The `*_i2c_bus`
+   the default. On a bus the board does not have the device is not found. The `*_i2c_bus`
    settings exist only on boards with at least two hardware I2C buses.
 2. **The target**, per chip: `<CHIP>_I2C_BUS` and `<CHIP>_I2C_ADDR` in
    `target.h`, for example `SPL06_I2C_BUS` or `DPS310_I2C_ADDR`.
@@ -83,6 +83,42 @@ family. The slots without a setting stay `0`.
 `baro_bus_type = I2C` makes the barometer skip the board's SPI descriptors,
 so that an external I2C barometer can be used on a board with an SPI one.
 With the default `BOARD`, the SPI descriptor wins when the board has one.
+
+## Settings
+
+All settings are in the `PG_I2C_DEVICE_CONFIG` group. They exist only on
+boards with hardware I2C (`USE_I2C`, not SITL) and only when the firmware
+has the family.
+
+| Setting | Type | Values | Default | Boards |
+|---|---|---|---|---|
+| `baro_bus_type` | table | `BOARD`, `I2C` | `BOARD` | `USE_BARO` |
+| `baro_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_BARO`, 2+ I2C buses |
+| `baro_i2c_address` | uint8 | 0 to 127 | 0 | `USE_BARO` |
+| `mag_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_MAG`, 2+ I2C buses |
+| `mag_i2c_address` | uint8 | 0 to 127 | 0 | `USE_MAG` |
+| `pitot_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_PITOT`, 2+ I2C buses |
+| `pitot_i2c_address` | uint8 | 0 to 127 | 0 | `USE_PITOT` |
+| `rangefinder_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_RANGEFINDER`, 2+ I2C buses |
+| `temperature_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_TEMPERATURE_SENSOR`, 2+ I2C buses |
+| `current_meter_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_INA226`, 2+ I2C buses |
+| `current_meter_i2c_address` | uint8 | 0 to 127, the INA226 is probed only at 64 to 79 (0x40 to 0x4F) | 0 | `USE_INA226` |
+| `oled_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_OLED_UG2864`, 2+ I2C buses |
+| `oled_i2c_address` | uint8 | 0 to 127 | 0 | `USE_OLED_UG2864` |
+| `irlock_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_IRLOCK`, 2+ I2C buses |
+| `io_expander_i2c_bus` | uint8 | 0 to 4 | 0 | `USE_I2C_IO_EXPANDER`, 2+ I2C buses |
+
+`0` keeps the bus or the address of the target. The bus is the hardware I2C
+bus number counted from 1 (`1` = I2C1). "2+ I2C buses" is
+`USE_I2C_DEVICE_BUS_CONFIG`.
+
+Removed settings:
+
+| Removed | Replacement |
+|---|---|
+| `ina_bus` | `current_meter_i2c_bus`, same bus number, `0` = the target bus |
+| `ina_address` | `current_meter_i2c_address`, same address, `0` = 0x40 |
+| `mag_to_use` (REVO only) | `mag_i2c_bus`: `mag_to_use = 0` (onboard, I2C1) is `0` or `1`, `mag_to_use = 1` (external, I2C2) is `2` |
 
 ## Adding an I2C chip to an existing family
 

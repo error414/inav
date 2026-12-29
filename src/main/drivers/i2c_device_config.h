@@ -18,11 +18,15 @@
 
 #include "platform.h"
 
+#include "drivers/bus.h"
+
+// No bus to look for the device on. I2CINVALID cannot mark it: it is also BUS_I2C_EMULATED (soft I2C)
+#define I2C_DEVICE_NO_BUS   ((I2CDevice)I2CDEV_COUNT)
+
 #ifdef USE_I2C_DEVICE_CONFIG
 
 #include "config/parameter_group.h"
 
-#include "drivers/bus.h"
 #include "drivers/resource.h"
 
 #define I2C_DEVICE_CONFIG_BUS_DEFAULT       0   // keep the bus the target defines
@@ -58,6 +62,7 @@ typedef struct i2cDeviceConfig_s {
 
 PG_DECLARE(i2cDeviceConfig_t, i2cDeviceConfig);
 
+// I2C_DEVICE_NO_BUS when the user set a bus the board does not have
 I2CDevice i2cDeviceConfigBus(resourceOwner_e owner, I2CDevice defaultBus);
 uint8_t i2cDeviceConfigAddress(resourceOwner_e owner, uint8_t defaultAddress);
 
