@@ -267,7 +267,7 @@ static const char *debugModeNames[DEBUG_COUNT] = {
 // sync with gyroSensor_e
 static const char *const gyroNames[] = {
     "NONE",     "AUTO",   "MPU6000",  "MPU6500", "MPU9250", "BMI160",
-    "ICM20689", "BMI088", "ICM42605", "BMI270",  "LSM6DXX", "ICM45686", "ICM40609D", "FAKE"};
+    "ICM20689", "BMI088", "ICM42605", "BMI270",  "LSM6DXX", "ICM45686", "ICM40609D", "FAKE", "ICM56686"};
 
 // sync this with sensors_e
 static const char * const sensorTypeNames[] = {
@@ -280,7 +280,7 @@ static const char * const hardwareSensorStatusNames[] = {
     "NONE", "OK", "UNAVAILABLE", "FAILING"
 };
 
-// Not a hardwareSensorStatus_e value: MSP and blackbox pack that enum into two bits
+// Not a hardwareSensorStatus_e value: blackbox packs that enum into two bits, MSP/MAVLink/OSD use it as is
 static const char *hardwareSensorStatusName(hardwareSensorStatus_e status, bool isCalibrated)
 {
     if (status == HW_SENSOR_OK && !isCalibrated) {
@@ -844,7 +844,7 @@ static void cliAux(char *cmdline)
 
 static void printSerial(uint8_t dumpMask, const serialConfig_t *serialConfig, const serialConfig_t *serialConfigDefault)
 {
-    const char *format = "serial %d %d %ld %ld %ld %ld";
+    const char *format = "serial %d %d %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32;
     for (uint32_t i = 0; i < SERIAL_PORT_COUNT; i++) {
         if (!serialIsPortAvailable(serialConfig->portConfigs[i].identifier)) {
             continue;
@@ -966,9 +966,11 @@ static void cliSerial(char *cmdline)
     }
 
     const uint32_t duplicatedFunctions = serialGetDuplicatedSinglePortFunctions(&portConfig);
+    // Warn rather than reject: a backup restore replays ports one at a time, so a port
+    // may briefly duplicate a function that a later line removes from its old port.
     if (duplicatedFunctions) {
-        cliPrintErrorLinef("Function %d is already assigned to another port", (int)duplicatedFunctions);
-        return;
+        cliPrintLinef("# Warning: function %d is also assigned to another port, only the first one listed by 'serial' uses it",
+            __builtin_ctz(duplicatedFunctions));
     }
 
     memcpy(currentConfig, &portConfig, sizeof(portConfig));
@@ -1859,7 +1861,7 @@ static void cliGeozone(char* cmdLine)
         uint8_t argumentCount = 1;
 
         idx = fastA2I(ptr);
-        if (idx < 0 || idx > MAX_GEOZONES_IN_CONFIG) {
+        if (idx < 0 || idx >= MAX_GEOZONES_IN_CONFIG) {
             cliShowArgumentRangeError("geozone index", 0, MAX_GEOZONES_IN_CONFIG - 1);
             return;
         }
@@ -2516,7 +2518,7 @@ static void cliServoMix(char *cmdline)
         if (
             i >= 0 && i < MAX_SERVO_RULES &&
             args[TARGET] >= 0 && args[TARGET] < MAX_SUPPORTED_SERVOS &&
-            args[INPUT] >= 0 && args[INPUT] < INPUT_SOURCE_COUNT &&
+            servoMixerInputSupported(args[INPUT]) &&
             args[RATE] >= -1000 && args[RATE] <= 1000 &&
             args[SPEED] >= 0 && args[SPEED] <= MAX_SERVO_SPEED &&
             args[CONDITION] >= -1 && args[CONDITION] < MAX_LOGIC_CONDITIONS
@@ -4093,6 +4095,16 @@ static void cliGet(char *cmdline)
     cliPrintErrorLine("Invalid name");
 }
 
+// Accepts 0x prefixed input for integer settings, within the setting's range
+static bool cliParseHexValue(const setting_t *var, const char *str, uint32_t *value)
+{
+    if (SETTING_TYPE(var) == VAR_FLOAT || str[0] != '0' || (str[1] != 'x' && str[1] != 'X')) {
+        return false;
+    }
+
+    return parseHex(str + 2, value) && (int64_t)*value >= settingGetMin(var) && *value <= settingGetMax(var);
+}
+
 static void cliSet(char *cmdline)
 {
     uint32_t len;
@@ -4149,7 +4161,9 @@ static void cliSet(char *cmdline)
                 int_float_value_t tmp = {0};
                 switch (mode) {
                 case MODE_DIRECT: {
-                        if (*eqptr != 0 && strspn(eqptr, "0123456789.+-") == strlen(eqptr)) {
+                        if (cliParseHexValue(val, eqptr, &tmp.uint_value)) {
+                            changeValue = true;
+                        } else if (*eqptr != 0 && strspn(eqptr, "0123456789.+-") == strlen(eqptr)) {
                             float valuef = fastA2F(eqptr);
                             // note: compare float values
                             if (valuef >= (float)settingGetMin(val) && valuef <= (float)settingGetMax(val)) {
@@ -4245,6 +4259,11 @@ static void cliStatus(char *cmdline)
     cliPrintLinef("Current Time: %s", buf);
     cliPrintLinef("Voltage: %d.%02dV (%dS battery - %s)", getBatteryVoltage() / 100, getBatteryVoltage() % 100, getBatteryCellCount(), getBatteryStateString());
     cliPrintf("CPU Clock=%dMHz", (SystemCoreClock / 1000000));
+#ifdef USE_CPU_OVERCLOCK
+    if (systemCpuOverclockFailure()) {
+        cliPrintf(" (cpu_overclock failed: %s)", systemCpuOverclockFailure());
+    }
+#endif
 
     const uint32_t detectedSensorsMask = sensorsMask();
 
@@ -4363,6 +4382,12 @@ static void cliStatus(char *cmdline)
     }
 #endif
 
+#if defined(RP2350) && defined(USE_LED_STRIP)
+    if (ws2811LedStripFailure()) {
+        cliPrintLinef("LED strip not started: %s", ws2811LedStripFailure());
+    }
+#endif
+
     cliPrintf("System load: %d", averageSystemLoadPercent);
     const timeDelta_t pidTaskDeltaTime = getTaskDeltaTime(TASK_PID);
     const int pidRate = pidTaskDeltaTime == 0 ? 0 : (int)(1000000.0f / ((float)pidTaskDeltaTime));
@@ -4385,6 +4410,9 @@ static void cliStatus(char *cmdline)
         if (!settingsValidate(&invalidIndex)) {
             settingGetName(settingGet(invalidIndex), buf);
             cliPrintErrorLinef("Invalid setting: %s", buf);
+        }
+        if (!servoMixerRulesValid()) {
+            cliPrintErrorLinef("Servo mixer rule uses a servo or an input this board does not support");
         }
     }
 

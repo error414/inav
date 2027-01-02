@@ -61,6 +61,9 @@ static pt1Filter_t estVelFilterState_X;
 static pt1Filter_t estVelFilterState_Y;
 static pt1Filter_t estVelFilterState_Z;
 
+// carries the vel*dt remainder a float32 position far from the origin cannot hold (ULP 4 cm at 470 km)
+static float estPosPredictionComp[2];
+
 PG_REGISTER_WITH_RESET_TEMPLATE(positionEstimationConfig_t, positionEstimationConfig, PG_POSITION_ESTIMATION_CONFIG, 8);
 
 PG_RESET_TEMPLATE(positionEstimationConfig_t, positionEstimationConfig,
@@ -124,15 +127,18 @@ static bool shouldResetReferenceAltitude(void)
 
     static float backupInitialBaroAltitudeOffset = 0.0f;
     static int32_t backupGpsOriginAltitude = 0;
+    static navAltZeroLocation_t backupAltZeroLocation;
     static bool emergRearmResetCheck = false;
 
     if (ARMING_FLAG(ARMED) && emergRearmResetCheck) {
         if (STATE(IN_FLIGHT_EMERG_REARM)) {
             initialBaroAltitudeOffset = backupInitialBaroAltitudeOffset;
             posControl.gpsOrigin.alt = backupGpsOriginAltitude;
+            posControl.altZeroLocation = backupAltZeroLocation;
         } else {
             backupInitialBaroAltitudeOffset = initialBaroAltitudeOffset;
             backupGpsOriginAltitude = posControl.gpsOrigin.alt;
+            backupAltZeroLocation = posControl.altZeroLocation;
         }
     }
     emergRearmResetCheck = !ARMING_FLAG(ARMED);
@@ -150,6 +156,13 @@ static bool shouldResetReferenceAltitude(void)
 }
 
 #if defined(USE_GPS)
+static void setAltZeroLocation(const gpsLocation_t *llh)
+{
+    posControl.altZeroLocation.valid = true;
+    posControl.altZeroLocation.lat = llh->lat;
+    posControl.altZeroLocation.lon = llh->lon;
+}
+
 /* Why is this here: Because GPS will be sending at quiet a nailed rate (if not overloaded by junk tasks at the brink of its specs)
  * but we might read out with timejitter because Irq might be off by a few us so we do a +-10% margin around the time between GPS
  * datasets representing the most common Hz-rates today. You might want to extend the list or find a smarter way.
@@ -220,10 +233,16 @@ void onNewGPSData(void)
         /* Set GPS origin or reset the origin altitude - keep initial pre-arming altitude at zero */
         if (!posControl.gpsOrigin.valid) {
             geoSetOrigin(&posControl.gpsOrigin, &newLLH, GEO_ORIGIN_SET);
+            /* A first fix that comes while armed is not where the altitude was zeroed:
+             * that happened at arming, with no fix, so the zero position stays unknown */
+            if (!ARMING_FLAG(ARMED)) {
+                setAltZeroLocation(&newLLH);
+            }
         }
         else if (shouldResetReferenceAltitude()) {
             /* If we were never armed - keep altitude at zero */
             geoSetOrigin(&posControl.gpsOrigin, &newLLH, GEO_ORIGIN_RESET_ALTITUDE);
+            setAltZeroLocation(&newLLH);
         }
         else if (ARMING_FLAG(ARMED) && originAltitudeCorrectionIsActive) {
             /* Continue updating gps origin altitude after arming if gps epv exceeds max limit
@@ -307,6 +326,16 @@ void updatePositionEstimator_BaroTopic(timeUs_t currentTimeUs)
         /* If required - keep altitude at zero */
         if (shouldResetReferenceAltitude()) {
             initialBaroAltitudeOffset = newBaroAlt;
+
+            /* With a fix the GPS topic zeroes its altitude at the same place and records where.
+             * Without one the baro zero moves alone and nobody knows where it is */
+            if (!(STATE(GPS_FIX)
+#ifdef USE_GPS_FIX_ESTIMATION
+                    || STATE(GPS_ESTIMATED_FIX)
+#endif
+                )) {
+                posControl.altZeroLocation.valid = false;
+            }
         }
 
         const timeUs_t baroDtUs = currentTimeUs - posEstimator.baro.lastUpdateTime;
@@ -549,15 +578,21 @@ static void estimationPredict(estimationContext_t * ctx)
     /* Prediction step: XY-axis */
     if ((ctx->newFlags & EST_XY_VALID)) {
         // Predict based on known velocity
-        posEstimator.est.pos.x += posEstimator.est.vel.x * ctx->dt;
-        posEstimator.est.pos.y += posEstimator.est.vel.y * ctx->dt;
+        float delta[2] = { posEstimator.est.vel.x * ctx->dt, posEstimator.est.vel.y * ctx->dt };
 
         // If heading is valid, accelNEU is valid as well. Account for acceleration
         if (navIsHeadingUsable() && navIsAccelerationUsable()) {
-            posEstimator.est.pos.x += posEstimator.imu.accelNEU.x * sq(ctx->dt) / 2.0f;
-            posEstimator.est.pos.y += posEstimator.imu.accelNEU.y * sq(ctx->dt) / 2.0f;
+            delta[X] += posEstimator.imu.accelNEU.x * sq(ctx->dt) / 2.0f;
+            delta[Y] += posEstimator.imu.accelNEU.y * sq(ctx->dt) / 2.0f;
             posEstimator.est.vel.x += posEstimator.imu.accelNEU.x * ctx->dt;
             posEstimator.est.vel.y += posEstimator.imu.accelNEU.y * ctx->dt;
+        }
+
+        for (int axis = X; axis <= Y; axis++) {
+            const float increment = delta[axis] - estPosPredictionComp[axis];
+            const float newPos = posEstimator.est.pos.v[axis] + increment;
+            estPosPredictionComp[axis] = (newPos - posEstimator.est.pos.v[axis]) - increment;
+            posEstimator.est.pos.v[axis] = newPos;
         }
     }
 }
@@ -697,6 +732,8 @@ static bool estimationCalculateCorrection_XY_GPS(estimationContext_t * ctx)
         if (!(ctx->newFlags & EST_XY_VALID)) {
             posEstimator.est.pos.x = posEstimator.gps.pos.x;
             posEstimator.est.pos.y = posEstimator.gps.pos.y;
+            estPosPredictionComp[X] = 0.0f;
+            estPosPredictionComp[Y] = 0.0f;
             posEstimator.est.vel.x = posEstimator.gps.vel.x;
             posEstimator.est.vel.y = posEstimator.gps.vel.y;
             ctx->newEPH = posEstimator.gps.eph;
@@ -725,12 +762,14 @@ static bool estimationCalculateCorrection_XY_GPS(estimationContext_t * ctx)
             ctx->estVelCorr.x = gpsVelXResidual * w_xy_gps_v * dT;
             ctx->estVelCorr.y = gpsVelYResidual * w_xy_gps_v * dT;
 
-            // Accelerometer bias
-            ctx->accBiasCorr.x = dT * (gpsPosXResidual * sq(w_xy_gps_p) + gpsVelXResidual * sq(w_xy_gps_v));
-            ctx->accBiasCorr.y = dT * (gpsPosYResidual * sq(w_xy_gps_p) + gpsVelYResidual * sq(w_xy_gps_v));
-
             /* Adjust EPH */
             ctx->newEPH = updateEPE(posEstimator.est.eph, dT, MAX(posEstimator.gps.eph, gpsPosResidualMag), w_xy_gps_p);
+
+            // A residual that invalidates the estimate must not be learned as accel bias; the estimate is reset from GPS next
+            if (ctx->newEPH < positionEstimationConfig()->max_eph_epv) {
+                ctx->accBiasCorr.x = dT * (gpsPosXResidual * sq(w_xy_gps_p) + gpsVelXResidual * sq(w_xy_gps_v));
+                ctx->accBiasCorr.y = dT * (gpsPosYResidual * sq(w_xy_gps_p) + gpsVelYResidual * sq(w_xy_gps_v));
+            }
         }
 
         return true;
@@ -907,18 +946,18 @@ static void publishEstimatedTopic(timeUs_t currentTimeUs)
         navEPH = posEstimator.est.eph;
         navEPV = posEstimator.est.epv;
 
-        DEBUG_SET(DEBUG_POS_EST, 0, (int32_t) posEstimator.est.pos.x*1000.0F);                // Position estimate X
-        DEBUG_SET(DEBUG_POS_EST, 1, (int32_t) posEstimator.est.pos.y*1000.0F);                // Position estimate Y
+        DEBUG_SET(DEBUG_POS_EST, 0, (int32_t) posEstimator.est.pos.x);                        // Position estimate X
+        DEBUG_SET(DEBUG_POS_EST, 1, (int32_t) posEstimator.est.pos.y);                        // Position estimate Y
         if (IS_RC_MODE_ACTIVE(BOXSURFACE) && posEstimator.est.aglQual!=SURFACE_QUAL_LOW){
             // SURFACE (following) MODE
-            DEBUG_SET(DEBUG_POS_EST, 2, (int32_t) posControl.actualState.agl.pos.z*1000.0F);  // Position estimate Z
-            DEBUG_SET(DEBUG_POS_EST, 5, (int32_t) posControl.actualState.agl.vel.z*1000.0F);  // Speed estimate VZ
+            DEBUG_SET(DEBUG_POS_EST, 2, (int32_t) posControl.actualState.agl.pos.z);          // Position estimate Z
+            DEBUG_SET(DEBUG_POS_EST, 5, (int32_t) posControl.actualState.agl.vel.z);          // Speed estimate VZ
         } else {
-            DEBUG_SET(DEBUG_POS_EST, 2, (int32_t) posEstimator.est.pos.z*1000.0F);            // Position estimate Z
-            DEBUG_SET(DEBUG_POS_EST, 5, (int32_t) posEstimator.est.vel.z*1000.0F);            // Speed estimate VZ
+            DEBUG_SET(DEBUG_POS_EST, 2, (int32_t) posEstimator.est.pos.z);                    // Position estimate Z
+            DEBUG_SET(DEBUG_POS_EST, 5, (int32_t) posEstimator.est.vel.z);                    // Speed estimate VZ
         }
-        DEBUG_SET(DEBUG_POS_EST, 3, (int32_t) posEstimator.est.vel.x*1000.0F);                // Speed estimate VX
-        DEBUG_SET(DEBUG_POS_EST, 4, (int32_t) posEstimator.est.vel.y*1000.0F);                // Speed estimate VY
+        DEBUG_SET(DEBUG_POS_EST, 3, (int32_t) posEstimator.est.vel.x);                        // Speed estimate VX
+        DEBUG_SET(DEBUG_POS_EST, 4, (int32_t) posEstimator.est.vel.y);                        // Speed estimate VY
         DEBUG_SET(DEBUG_POS_EST, 6, (int32_t) attitude.values.yaw);                           // Yaw estimate (4 bytes still available here)
         DEBUG_SET(DEBUG_POS_EST, 7, (int32_t) (posEstimator.flags & 0b1111111)<<20 |          // navPositionEstimationFlags fit into 8bits
                                               (MIN(navEPH, 1000) & 0x3FF)<<10 |
