@@ -27,6 +27,12 @@
 #define MAX_PWM_OUTPUTS (MAX_PWM_OUTPUT_PORTS)
 #endif
 typedef enum {
+    // Beacon tones, dshot_beeper_tone; the ESC beeps and takes no other command meanwhile
+    DSHOT_CMD_BEACON1 = 1,
+    DSHOT_CMD_BEACON2 = 2,
+    DSHOT_CMD_BEACON3 = 3,
+    DSHOT_CMD_BEACON4 = 4,
+    DSHOT_CMD_BEACON5 = 5,
     DSHOT_CMD_EXTENDED_TELEMETRY_ENABLE = 13,
     DSHOT_CMD_SPIN_DIRECTION_NORMAL = 20,
     DSHOT_CMD_SPIN_DIRECTION_REVERSED = 21,

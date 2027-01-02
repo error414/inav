@@ -32,6 +32,11 @@ off for that boot: the motors run plain DSHOT on their timers, there is no eRPM 
 RPM filter, and the boot log reports "Bitbang DSHOT unavailable". Without
 `dshot_bidir_enabled` DSHOT on AT32 stays on the timers as before.
 
+On RP2350 (OpenFC Lite, OpenFC Lite Mini) the PIO state machine of each motor sends the frame
+and reads the reply itself, on up to four motors, with nothing else to set up. The ESC answers
+some 30 us after each frame, so with bidirectional DSHOT the frames go out at up to about
+10 kHz instead of the 16 kHz of plain DSHOT600.
+
 ## Servo outputs
 
 By default, INAV uses 50Hz servo update rate. If you want to increase it, make sure that servos support

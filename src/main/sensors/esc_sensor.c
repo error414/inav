@@ -71,7 +71,9 @@ void NOINLINE escSensorFrameWindowUpdate(timeMs_t currentTimeMs)
     for (int i = 0; i < MAX_SUPPORTED_MOTORS; i++) {
         escFrameCounter_t *counter = &escSensorFrames[i];
         counter->lastWindowTotal = counter->total;
-        counter->lastWindowSuccess = counter->total ? (uint32_t)counter->valid * 100 / counter->total : 0;
+        // Rounded to the nearest percent: rounding down would show a single bad frame in a
+        // window of thousands (bidir DSHOT, a DSHOT beacon tone) as 99 %
+        counter->lastWindowSuccess = counter->total ? ((uint32_t)counter->valid * 100 + counter->total / 2) / counter->total : 0;
         counter->total = 0;
         counter->valid = 0;
     }

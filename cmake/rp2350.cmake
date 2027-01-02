@@ -46,6 +46,8 @@ main_sources(RP2350_SRC
     drivers/serial_uart_rp2350.c
     drivers/uart_pio_rp2350.c
     drivers/pwm_output_rp2350.c
+    # Bidirectional DSHOT reply decoding for pwm_output_rp2350.c
+    drivers/dshot/dshot_pio_decode.c
     drivers/adc_rp2350.c
     drivers/light_ws2811strip_rp2350.c
     drivers/bus_i2c_rp2350.c

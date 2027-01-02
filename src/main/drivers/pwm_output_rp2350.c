@@ -43,7 +43,11 @@
  * DShot packet format (16 bits, MSB first):
  *   [15:5]  11-bit throttle (0 = stop, 1-47 = commands, 48-2047 = throttle)
  *   [4]     telemetry request
- *   [3:0]   4-bit XOR checksum of bits [15:4]
+ *   [3:0]   4-bit XOR checksum of bits [15:4], inverted for bidirectional DShot
+ *
+ * Bidirectional DShot (dshot_bidir_enabled) loads a second PIO program
+ * instead, which sends the inverted frame and records the ESC's eRPM reply on
+ * the same pin; see dshotBidirProgramInstructions[] below.
  */
 
 #include "platform.h"
@@ -57,6 +61,8 @@
 
 #include "common/utils.h"
 
+#include "drivers/dshot/bidir_dshot.h"
+#include "drivers/dshot/dshot_pio_decode.h"
 #include "drivers/io_def.h"
 #include "drivers/io_types.h"
 #include "drivers/pwm_mapping.h"
@@ -104,6 +110,27 @@
 /* One keep-alive frame with its gap, in bit periods, rounded up */
 #define DSHOT_KEEPALIVE_PERIOD_BITS 42
 
+/* Bidirectional program, see dshotBidirProgramInstructions[] */
+#define DSHOT_BIDIR_PROGRAM_LENGTH  28
+#define DSHOT_BIDIR_WRAP            (DSHOT_BIDIR_PROGRAM_LENGTH - 1)
+#define DSHOT_BIDIR_IDLE_PC         0    /* "pull block": exchange over */
+/* Cycles of one iteration of the reply wait loop */
+#define DSHOT_BIDIR_WAIT_LOOP_CYCLES 2
+/* How long after its frame the ESC may start its reply.  The reply comes
+ * about 30 us after the frame, as on the STM32 targets (45 us there). */
+#define DSHOT_BIDIR_REPLY_WAIT_US   45
+/* Autopush threshold: six 5-bit run fields to an RX FIFO word */
+#define DSHOT_BIDIR_PUSH_BITS       (DSHOT_PIO_FIELDS_PER_WORD * DSHOT_PIO_FIELD_BITS)
+
+/* DShot command queue, the same timing as dshot.c on STM32/AT32: the repeats
+ * of a command 1 ms apart with no frames in between, 10 ms without frames
+ * after it, up to 8 commands waiting.  After a beacon tone the next command
+ * waits 100 ms, the ESC beeps and ignores commands meanwhile. */
+#define DSHOT_COMMAND_DELAY_US      1000
+#define DSHOT_COMMAND_INTERVAL_US   10000
+#define DSHOT_COMMAND_BEEP_INTERVAL_US 100000
+#define DSHOT_COMMAND_QUEUE_LENGTH  8
+
 static const uint16_t dshotProgramInstructions[] = {
     0xe05f, //  0: set    y, 31                       — keep-alive gap counter
     0x1d81, //  1: jmp    y--, 1                 [29] — 32 x 30 cycles, line low
@@ -143,6 +170,99 @@ static inline pio_sm_config dshotGetDefaultConfig(uint offset)
     return c;
 }
 
+#ifdef USE_DSHOT_BIDIR_PIO
+/* ── Bidirectional DShot PIO program ─────────────────────────────────────────
+ *
+ * INAV's own, hand-assembled like the one above.  Same 40 cycle DShot bit and
+ * the same clock divider, signalling inverted: the line idles high, a '1' bit
+ * is low for 30 cycles then high for 10, a '0' low for 15 then high for 25.
+ * The pin is one pin for set, out, jmp pin; pull-up on, so the line stays
+ * high while the state machine listens or waits with the pin as input.
+ *
+ * TX FIFO word:  [31:16] reply wait, in wait loop iterations (2 cycles)
+ *                [15:0]  DShot packet, inverted: "out pins" sends it as is
+ *
+ *  0 pull:     pull   block                 wait for a frame (idle, pin input)
+ *  1           set    pindirs, 1            drive the line, latch is high
+ *  2           out    x, 16                 reply wait
+ *  3 bitloop:  set    pins, 0       [14]    bit starts: 15 cycles low
+ *  4           out    pins, 1       [14]    inverted bit: 15 cycles low ('1') or high ('0')
+ *  5           set    pins, 1       [8]     9 cycles high
+ *  6           jmp    !osre, bitloop        + 1 = 40
+ *  7           set    pindirs, 0    [7]     release the line, let it settle
+ *  8 wait:     jmp    x--, wait_chk
+ *  9           jmp    pull                  no reply: leaves the RX FIFO empty
+ * 10 wait_chk: jmp    pin, wait             still high: 2 cycles a check
+ * 11           set    y, 23                 start bit seen: 24 fields to store
+ * 12 low:      set    x, 31
+ * 13 low_lp:   jmp    x--, low_chk
+ * 14           jmp    fill                  low 31 checks: recording over
+ * 15 low_chk:  jmp    pin, low_end
+ * 16           jmp    low_lp        [1]     4 cycles a check
+ * 17 low_end:  in     x, 5
+ * 18           jmp    y--, high             (fields left: always, y is odd here)
+ * 19 high:     set    x, 31
+ * 20 high_lp:  jmp    x--, high_chk [1]
+ * 21           jmp    fill                  high 31 checks: the reply is over
+ * 22 high_chk: jmp    pin, high_lp  [1]     4 cycles a check
+ * 23           in     x, 5
+ * 24           jmp    y--, low
+ * 25           jmp    pull                  24 fields stored
+ * 26 fill:     in     x, 5                  X wrapped to all ones: field 31
+ * 27           jmp    y--, fill             .wrap (to 0)
+ *
+ * Every wait is counted, so the state machine always gets back to "pull" on
+ * its own, whether the ESC replies or not; a reply is exactly four RX FIFO
+ * words (autopush at 30 bits), see dshot_pio_decode.h.  From the check that
+ * saw a run start to the one that saw it end the cycles are 4 per check plus
+ * DSHOT_PIO_*_RUN_OFFSET: the first low run has 4 cycles (10 to 15) before
+ * its first check, the other low runs 6 (22 to 15, the delay of 22 counts on
+ * the fall-through as well), the high runs 6 (15 to 22).
+ */
+static const uint16_t dshotBidirProgramInstructions[] = {
+    0x80a0, //  0: pull   block
+    0xe081, //  1: set    pindirs, 1
+    0x6030, //  2: out    x, 16
+    0xee00, //  3: set    pins, 0                [14]
+    0x6e01, //  4: out    pins, 1                [14]
+    0xe801, //  5: set    pins, 1                [8]
+    0x00e3, //  6: jmp    !osre, 3
+    0xe780, //  7: set    pindirs, 0             [7]
+    0x004a, //  8: jmp    x--, 10
+    0x0000, //  9: jmp    0
+    0x00c8, // 10: jmp    pin, 8
+    0xe057, // 11: set    y, 23
+    0xe03f, // 12: set    x, 31
+    0x004f, // 13: jmp    x--, 15
+    0x001a, // 14: jmp    26
+    0x00d1, // 15: jmp    pin, 17
+    0x010d, // 16: jmp    13                     [1]
+    0x4025, // 17: in     x, 5
+    0x0093, // 18: jmp    y--, 19
+    0xe03f, // 19: set    x, 31
+    0x0156, // 20: jmp    x--, 22                [1]
+    0x001a, // 21: jmp    26
+    0x01d4, // 22: jmp    pin, 20                [1]
+    0x4025, // 23: in     x, 5
+    0x008c, // 24: jmp    y--, 12
+    0x0000, // 25: jmp    0
+    0x4025, // 26: in     x, 5
+    0x009a, // 27: jmp    y--, 26
+};
+
+STATIC_ASSERT(ARRAYLEN(dshotBidirProgramInstructions) == DSHOT_BIDIR_PROGRAM_LENGTH, dshot_bidir_program_length);
+
+static const struct pio_program dshotBidirProgram = {
+    .instructions = dshotBidirProgramInstructions,
+    .length       = DSHOT_BIDIR_PROGRAM_LENGTH,
+    .origin       = -1,
+    .pio_version  = 0,
+#if PICO_PIO_VERSION > 0
+    .used_gpio_ranges = 0x0,
+#endif
+};
+#endif /* USE_DSHOT_BIDIR_PIO */
+
 /* ── Module state ────────────────────────────────────────────────────────── */
 
 #define DSHOT_MAX_MOTORS 4
@@ -158,6 +278,10 @@ static dshotMotor_t dshotMotors[DSHOT_MAX_MOTORS];
 static uint         dshotMotorCount  = 0;
 static bool         dshotInitialized = false;
 static bool         dshotEnabled     = true;
+/* Bidirectional program loaded instead of the plain one */
+static bool         dshotBidir       = false;
+/* dshotBidirProgram's reply wait, in wait loop iterations */
+static uint32_t     dshotBidirReplyWait;
 static uint         dshotProgramOffset;
 /* Frame spacing, same rule as pwm_output.c. 0 = not set up. */
 static timeUs_t     dshotUpdateIntervalUs = 0;
@@ -211,9 +335,20 @@ static bool    servoInitialized = false;
  */
 static timMotorServoHardware_t rp2350OutputAssignment;
 
-/* Pending DShot command (e.g. spin direction).  Commands are sent 10×. */
-static dshotCommands_e pendingCmd     = 0;
-static int             pendingCmdReps = 0;
+/* DShot commands (spin direction, EDT enable, beacon tones) waiting to go
+ * out, and the one going out: a later command must not replace an earlier
+ * one, at arming the beacon tone follows the EDT request right away */
+static dshotCommands_e dshotCommandQueue[DSHOT_COMMAND_QUEUE_LENGTH];
+static uint8_t         dshotCommandQueueHead  = 0;
+static uint8_t         dshotCommandQueueCount = 0;
+static dshotCommands_e dshotCommandCurrent    = 0;
+static int             dshotCommandRepeatsLeft = 0;
+static timeUs_t        dshotCommandLastSentUs  = 0;
+static timeUs_t        dshotCommandPostDelayUs = 0;
+/* Least time from the last command frame to the next command */
+static timeUs_t        dshotCommandIntervalUs  = DSHOT_COMMAND_INTERVAL_US;
+
+static bool dshotCommandsExecute(timeUs_t currentTimeUs, bool *isCommand);
 
 /* ── DShot packet construction ───────────────────────────────────────────── */
 
@@ -226,9 +361,51 @@ static uint16_t prepareDshotPacket(uint16_t value, bool requestTelemetry)
         csum ^= csum_data;
         csum_data >>= 4;
     }
+    if (dshotBidir) {
+        /* The inverted checksum is what asks the ESC for the eRPM reply */
+        csum = ~csum;
+    }
     csum &= 0xfu;
     return (packet << 4) | csum;
 }
+
+#ifdef USE_DSHOT_BIDIR_PIO
+/* The bidirectional state machine waits for its next frame at "pull" with an
+ * empty TX FIFO once the exchange, reply included, is over */
+static bool dshotBidirMotorIdle(const dshotMotor_t *motor)
+{
+    return pio_sm_is_tx_fifo_empty(pio0, motor->sm) &&
+           pio_sm_get_pc(pio0, motor->sm) == dshotProgramOffset + DSHOT_BIDIR_IDLE_PC;
+}
+
+/* The reply the idle state machine recorded to its last frame, to the bidir layer */
+static void dshotBidirProcessReply(uint motorIndex)
+{
+    const uint sm = dshotMotors[motorIndex].sm;
+    const uint level = pio_sm_get_rx_fifo_level(pio0, sm);
+
+    if (level == 0) {
+        dshotProcessPacket(DSHOT_TELEMETRY_NOEDGE, (uint8_t)motorIndex);
+        return;
+    }
+
+    if (level != DSHOT_PIO_REPLY_WORDS) {
+        /* Cannot happen, a reply is always the whole four words */
+        pio_sm_clear_fifos(pio0, sm);
+        dshotProcessPacket(DSHOT_TELEMETRY_INVALID, (uint8_t)motorIndex);
+        return;
+    }
+
+    uint32_t words[DSHOT_PIO_REPLY_WORDS];
+    for (uint i = 0; i < DSHOT_PIO_REPLY_WORDS; i++) {
+        words[i] = pio_sm_get(pio0, sm);
+    }
+
+    const uint32_t gcr = dshotPioDecodeReply(words);
+    dshotProcessPacket((gcr == DSHOT_PIO_GCR_INVALID) ? DSHOT_TELEMETRY_INVALID : dshotDecodeGcr(gcr),
+                       (uint8_t)motorIndex);
+}
+#endif
 
 /* ── Motor output API ────────────────────────────────────────────────────── */
 
@@ -276,6 +453,30 @@ void pwmCompleteMotorUpdate(void)
     if ((dshotUpdateIntervalUs == 0) || ((currentTimeUs - dshotLastUpdateUs) <= dshotUpdateIntervalUs)) {
         return;
     }
+
+#ifdef USE_DSHOT_BIDIR_PIO
+    if (dshotBidir) {
+        /* A frame, the turnaround and the reply take longer than the frame
+         * interval: the next frame waits for every motor's exchange to end,
+         * which the state machines do on their own, reply or not */
+        for (uint i = 0; i < dshotMotorCount; i++) {
+            if (!dshotBidirMotorIdle(&dshotMotors[i])) {
+                return;
+            }
+        }
+        /* Frame success % per second (MSP2_INAV_ESC_RPM), as dshot.c does */
+        escSensorFrameWindowUpdate(currentTimeUs / 1000);
+        for (uint i = 0; i < dshotMotorCount; i++) {
+            dshotBidirProcessReply(i);
+        }
+    }
+#endif
+
+    bool isCommand;
+    if (!dshotCommandsExecute(currentTimeUs, &isCommand)) {
+        return;
+    }
+
     dshotLastUpdateUs = currentTimeUs;
 
     uint32_t motorMask = 0;
@@ -290,24 +491,27 @@ void pwmCompleteMotorUpdate(void)
         uint16_t value = dshotMotors[i].value;
         bool telemetry = dshotMotors[i].requestTelemetry;
 
-        if (pendingCmdReps > 0) {
-            value    = (uint16_t)pendingCmd;
+        if (isCommand) {
+            value    = (uint16_t)dshotCommandCurrent;
             telemetry = true;
         }
 
         uint16_t packet = prepareDshotPacket(value, telemetry);
-        /* Discard any stale packet left in the FIFO from a missed cycle */
-        pio_sm_drain_tx_fifo(pio0, dshotMotors[i].sm);
-        /* PIO discards top 16 bits ("out y, 16") — packet in lower half */
-        pio_sm_put(pio0, dshotMotors[i].sm, (uint32_t)packet);
+        uint32_t word;
+        if (dshotBidir) {
+            /* The program sends the packet inverted, with the reply wait on top */
+            word = (dshotBidirReplyWait << 16) | (uint16_t)~packet;
+        } else {
+            /* PIO discards top 16 bits ("out y, 16") — packet in lower half */
+            word = packet;
+            /* Discard any stale packet left in the FIFO from a missed cycle */
+            pio_sm_drain_tx_fifo(pio0, dshotMotors[i].sm);
+        }
+        pio_sm_put(pio0, dshotMotors[i].sm, word);
         dshotMotors[i].requestTelemetry = false;
     }
 
     pio_enable_sm_mask_in_sync(pio0, motorMask);
-
-    if (pendingCmdReps > 0) {
-        pendingCmdReps--;
-    }
 }
 
 /* ── Motor enable / disable ──────────────────────────────────────────────── */
@@ -369,7 +573,10 @@ static float dshotBitPeriodUs(void)
  */
 void pwmSetMotorDMACircular(bool circular)
 {
-    if (!dshotInitialized) {
+    /* Bidirectional: as on the STM32 targets, no keep-alive.  The exchange in
+     * flight ends on its own and the pins wait as inputs with the pull-up
+     * until the next frame. */
+    if (!dshotInitialized || dshotBidir) {
         return;
     }
 
@@ -417,14 +624,71 @@ bool isMotorProtocolDigital(void)
 
 void initDShotCommands(void)
 {
-    pendingCmd     = 0;
-    pendingCmdReps = 0;
+    dshotCommandQueueHead   = 0;
+    dshotCommandQueueCount  = 0;
+    dshotCommandRepeatsLeft = 0;
+    dshotCommandPostDelayUs = 0;
 }
 
 void sendDShotCommand(dshotCommands_e cmd)
 {
-    pendingCmd     = cmd;
-    pendingCmdReps = 10;  /* DShot spec: send each command 10 times */
+    if (dshotCommandQueueCount >= DSHOT_COMMAND_QUEUE_LENGTH) {
+        return;     /* full: dropped, as the circular buffer in dshot.c does */
+    }
+    dshotCommandQueue[(dshotCommandQueueHead + dshotCommandQueueCount) % DSHOT_COMMAND_QUEUE_LENGTH] = cmd;
+    dshotCommandQueueCount++;
+}
+
+/* Settings the ESC stores are sent 10 times, it takes them only after 6;
+ * beacon tones once */
+static int dshotCommandRepeats(dshotCommands_e cmd)
+{
+    switch (cmd) {
+        case DSHOT_CMD_EXTENDED_TELEMETRY_ENABLE:
+        case DSHOT_CMD_SPIN_DIRECTION_NORMAL:
+        case DSHOT_CMD_SPIN_DIRECTION_REVERSED:
+            return 10;
+        default:
+            return 1;
+    }
+}
+
+/*
+ * executeDShotCommands() of dshot.c.  True when a frame goes out now, and
+ * *isCommand says whether it is the command frame; false in the gaps around
+ * and between the command repeats, where no frame goes out at all.
+ */
+static bool dshotCommandsExecute(timeUs_t currentTimeUs, bool *isCommand)
+{
+    *isCommand = false;
+
+    if (dshotCommandRepeatsLeft == 0) {
+        if (dshotCommandQueueCount > 0 && (currentTimeUs - dshotCommandLastSentUs > dshotCommandIntervalUs)) {
+            dshotCommandCurrent = dshotCommandQueue[dshotCommandQueueHead];
+            dshotCommandQueueHead = (dshotCommandQueueHead + 1) % DSHOT_COMMAND_QUEUE_LENGTH;
+            dshotCommandQueueCount--;
+            dshotCommandRepeatsLeft = dshotCommandRepeats(dshotCommandCurrent);
+            dshotCommandPostDelayUs = DSHOT_COMMAND_INTERVAL_US;
+            dshotCommandIntervalUs = (dshotCommandCurrent >= DSHOT_CMD_BEACON1 && dshotCommandCurrent <= DSHOT_CMD_BEACON5)
+                                     ? DSHOT_COMMAND_BEEP_INTERVAL_US : DSHOT_COMMAND_INTERVAL_US;
+        } else {
+            if (dshotCommandPostDelayUs) {
+                if (currentTimeUs - dshotCommandLastSentUs < dshotCommandPostDelayUs) {
+                    return false;
+                }
+                dshotCommandPostDelayUs = 0;
+            }
+            return true;
+        }
+    }
+
+    if (currentTimeUs - dshotCommandLastSentUs < DSHOT_COMMAND_DELAY_US) {
+        return false;
+    }
+    dshotCommandRepeatsLeft--;
+    dshotCommandLastSentUs = currentTimeUs;
+    *isCommand = true;
+    return true;
 }
 
 /* ── Telemetry / pin tag ─────────────────────────────────────────────────── */
@@ -450,7 +714,8 @@ ioTag_t pwmGetMotorPinTag(int motorIndex)
  * Helper for the ESC passthrough: the pin goes back to its PIO state machine
  * or PWM slice.  The state machine was left waiting for a frame with the pin
  * low and still has the pin direction, only the function and the pull, which
- * the 4-way interface turned into a pull-up, have to be put back.
+ * the 4-way interface turned into a pull-up, have to be put back.  The
+ * bidirectional one waits with the pin as input, on the pull-up.
  */
 void pwmRestoreMotorPin(int motorIndex)
 {
@@ -459,8 +724,13 @@ void pwmRestoreMotorPin(int motorIndex)
         return;
     }
     if (dshotInitialized) {
-        gpio_set_pulls((uint)gpio, false, true);
+        gpio_set_pulls((uint)gpio, dshotBidir, !dshotBidir);
         pio_gpio_init(pio0, (uint)gpio);
+        if (dshotBidir) {
+            /* A reply recorded while the 4-way interface had the pin is not
+             * one to any frame of ours; the state machine is idle by now */
+            pio_sm_clear_fifos(pio0, dshotMotors[motorIndex].sm);
+        }
     } else {
         gpio_set_pulls((uint)gpio, false, false);
         pwm_set_gpio_level((uint)gpio, MOTOR_MIN_US);
@@ -524,6 +794,13 @@ bool pwmMotorAndServoInit(void)
 
     /* ── DShot: load PIO program once ────────────────────────────────── */
 
+#ifdef USE_DSHOT_BIDIR_PIO
+    /* Before escSensorInitialize(), which takes the motor line telemetry as
+     * its source when this is set */
+    dshotBidir = dshot && motorConfig()->useDshotTelemetry;
+    dshotTelemetrySetActive(dshotBidir);
+#endif
+
     float dshotClkdiv = 0.0f;
     if (dshot) {
         /*
@@ -535,7 +812,13 @@ bool pwmMotorAndServoInit(void)
             rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
             return false;
         }
-        int offset = pio_add_program(pio0, &dshotProgram);
+        const struct pio_program *program = &dshotProgram;
+#ifdef USE_DSHOT_BIDIR_PIO
+        if (dshotBidir) {
+            program = &dshotBidirProgram;
+        }
+#endif
+        int offset = pio_add_program(pio0, program);
         if (offset < 0) {
             rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
             return false;
@@ -554,6 +837,9 @@ bool pwmMotorAndServoInit(void)
         float clocks_per_us = (float)clock_get_hz(clk_sys) / 1000000.0f;
         dshotClkdiv = (bitPeriodUs / (float)DSHOT_BIT_PERIOD) * clocks_per_us;
         dshotUpdateIntervalUs = 1000000u / getEscUpdateFrequency();
+        /* State machine cycles per microsecond, over the wait loop */
+        dshotBidirReplyWait = (uint32_t)(DSHOT_BIDIR_REPLY_WAIT_US * (float)DSHOT_BIT_PERIOD / bitPeriodUs)
+                              / DSHOT_BIDIR_WAIT_LOOP_CYCLES;
     }
 
     /* ── Shared hardware-PWM clock divider (1 µs/tick) ───────────────── */
@@ -608,22 +894,47 @@ bool pwmMotorAndServoInit(void)
                     rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
                     return false;
                 }
-                pio_sm_config cfg = dshotGetDefaultConfig(dshotProgramOffset);
-                sm_config_set_set_pins(&cfg, gpio, 1);
-                pio_gpio_init(pio0, gpio);
-                pio_sm_set_consecutive_pindirs(pio0, (uint)sm, gpio, 1, true);
-                gpio_set_pulls(gpio, false, true);            /* pulldown — idle low */
-                sm_config_set_out_shift(&cfg, false, false, 32); /* left shift, no autopull */
-                sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_TX);
-                sm_config_set_clkdiv(&cfg, dshotClkdiv);
-                if (pio_sm_init(pio0, (uint)sm, dshotProgramOffset + DSHOT_NORMAL_TARGET, &cfg) != PICO_OK) {
-                    rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
-                    return false;
+                if (dshotBidir) {
+#ifdef USE_DSHOT_BIDIR_PIO
+                    pio_sm_config cfg = pio_get_default_sm_config();
+                    sm_config_set_wrap(&cfg, dshotProgramOffset, dshotProgramOffset + DSHOT_BIDIR_WRAP);
+                    sm_config_set_set_pins(&cfg, gpio, 1);
+                    sm_config_set_out_pins(&cfg, gpio, 1);
+                    sm_config_set_jmp_pin(&cfg, gpio);
+                    pio_gpio_init(pio0, gpio);
+                    /* Input with the pull-up: idle high, the line the ESC
+                     * looks for at power-up to pick bidirectional DShot */
+                    pio_sm_set_consecutive_pindirs(pio0, (uint)sm, gpio, 1, false);
+                    gpio_set_pulls(gpio, true, false);
+                    sm_config_set_out_shift(&cfg, false, false, 32);  /* left shift, no autopull */
+                    sm_config_set_in_shift(&cfg, false, true, DSHOT_BIDIR_PUSH_BITS); /* left shift, autopush */
+                    sm_config_set_clkdiv(&cfg, dshotClkdiv);
+                    if (pio_sm_init(pio0, (uint)sm, dshotProgramOffset, &cfg) != PICO_OK) {
+                        rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
+                        return false;
+                    }
+                    /* Output latch high, for when a frame drives the pin */
+                    pio_sm_exec(pio0, (uint)sm, pio_encode_set(pio_pins, 1));
+                    pio_sm_set_enabled(pio0, (uint)sm, true);
+#endif
+                } else {
+                    pio_sm_config cfg = dshotGetDefaultConfig(dshotProgramOffset);
+                    sm_config_set_set_pins(&cfg, gpio, 1);
+                    pio_gpio_init(pio0, gpio);
+                    pio_sm_set_consecutive_pindirs(pio0, (uint)sm, gpio, 1, true);
+                    gpio_set_pulls(gpio, false, true);            /* pulldown — idle low */
+                    sm_config_set_out_shift(&cfg, false, false, 32); /* left shift, no autopull */
+                    sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_TX);
+                    sm_config_set_clkdiv(&cfg, dshotClkdiv);
+                    if (pio_sm_init(pio0, (uint)sm, dshotProgramOffset + DSHOT_NORMAL_TARGET, &cfg) != PICO_OK) {
+                        rp2350PwmError = PWM_INIT_ERROR_TIMER_INIT_FAILED;
+                        return false;
+                    }
+                    /* Keep-alive frame: the motor-stop packet (value 0, no
+                     * telemetry request, checksum 0) is all zeros */
+                    pio_sm_exec(pio0, (uint)sm, pio_encode_set(pio_x, 0));
+                    pio_sm_set_enabled(pio0, (uint)sm, true);
                 }
-                /* Keep-alive frame: the motor-stop packet (value 0, no
-                 * telemetry request, checksum 0) is all zeros */
-                pio_sm_exec(pio0, (uint)sm, pio_encode_set(pio_x, 0));
-                pio_sm_set_enabled(pio0, (uint)sm, true);
 
                 dshotMotors[motorIdx].pin              = gpio;
                 dshotMotors[motorIdx].sm               = (uint)sm;

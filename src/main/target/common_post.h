@@ -198,10 +198,9 @@ extern uint8_t __config_end;
 // DSHOT variants, all on top of USE_DSHOT:
 //  - USE_DSHOT_DMAR: one burst DMA stream per timer (target choice)
 //  - USE_DSHOT_BIDIR: bidirectional DSHOT (eRPM telemetry on the motor line,
-//    dshot_bidir_enabled), in one of the two forms below. Needs a DMA stream per
-//    motor channel or port group, so it excludes USE_DSHOT_DMAR. RP2350 drives its
-//    motors from a PIO program that only transmits, so the setting is hidden there
-//    and stays off. STM32F7 is excluded as well for now, F7 targets lack the flash.
+//    dshot_bidir_enabled), in one of the three forms below. On STM32/AT32 it needs
+//    a DMA stream per motor channel or port group, so it excludes USE_DSHOT_DMAR.
+//    STM32F7 is excluded for now, F7 targets lack the flash.
 //  - USE_DSHOT_BIDIR_TIMER: the motor timer channels send the frame and are turned
 //    round to capture the reply (dshot/dshot.c). STM32F4 and STM32H7.
 //  - USE_DSHOT_BITBANG: the motor pins are driven as plain GPIO by DMA, paced by a
@@ -210,16 +209,21 @@ extern uint8_t __config_end;
 //    Used whenever dshot_bidir_enabled is on and a whole TMR8 or TMR1 is free,
 //    otherwise the motors fall back to plain DSHOT on their timers
 //    (dshotMotorPostInit()).
+//  - USE_DSHOT_BIDIR_PIO: RP2350, the PIO0 state machine of each motor sends the
+//    frame and times the runs of the reply (pwm_output_rp2350.c, dshot_pio_decode.c)
 #if defined(USE_DSHOT_DMAR) && !defined(USE_DSHOT)
 #error "USE_DSHOT_DMAR requires USE_DSHOT"
 #endif
-#if defined(USE_DSHOT) && !defined(USE_DSHOT_DMAR) && !defined(RP2350) && !defined(STM32F7)
+#if defined(USE_DSHOT) && !defined(USE_DSHOT_DMAR) && !defined(STM32F7)
 #define USE_DSHOT_BIDIR
+#endif
+#if defined(USE_DSHOT_BIDIR) && defined(RP2350)
+#define USE_DSHOT_BIDIR_PIO
 #endif
 #if defined(USE_DSHOT_BIDIR) && defined(AT32F43x)
 #define USE_DSHOT_BITBANG
 #endif
-#if defined(USE_DSHOT_BIDIR) && !defined(USE_DSHOT_BITBANG)
+#if defined(USE_DSHOT_BIDIR) && !defined(USE_DSHOT_BITBANG) && !defined(USE_DSHOT_BIDIR_PIO)
 #define USE_DSHOT_BIDIR_TIMER
 #endif
 #if defined(USE_DSHOT_BIDIR) && (!defined(USE_DSHOT) || defined(USE_DSHOT_DMAR))

@@ -121,6 +121,9 @@
 
 #define DSHOT_COMMAND_DELAY_US 1000
 #define DSHOT_COMMAND_INTERVAL_US 10000
+// After a beacon tone, as in Betaflight: the ESC beeps and ignores commands meanwhile, so
+// the next command waits longer; frames go out again after DSHOT_COMMAND_INTERVAL_US
+#define DSHOT_COMMAND_BEEP_INTERVAL_US 100000
 #define DSHOT_COMMAND_QUEUE_LENGTH 8
 #define DSHOT_COMMAND_QUEUE_SIZE   (DSHOT_COMMAND_QUEUE_LENGTH * sizeof(dshotCommands_e))
 
@@ -169,6 +172,8 @@ static timeUs_t dshotUpdateIntervalUs = 0;
 static timeUs_t dshotLastUpdateUs;
 static timeUs_t lastCommandSent = 0;
 static timeUs_t commandPostDelay = 0;
+// Least time from the last command frame to the next command, set by that command
+static timeUs_t commandInterval = DSHOT_COMMAND_INTERVAL_US;
 #ifdef USE_DSHOT_BIDIR_TIMER
 // A frame is out and its replies are not decoded yet. Set in the main loop when the frame
 // starts, so no further frame can go out before the completion IRQs have even run; the IRQs
@@ -738,13 +743,14 @@ static bool NOINLINE executeDShotCommands(void)
 
     if (currentExecutingCommand.remainingRepeats == 0) {
         const int isTherePendingCommands = !circularBufferIsEmpty(&commandsCircularBuffer);
-        if (isTherePendingCommands && (tNow - lastCommandSent > DSHOT_COMMAND_INTERVAL_US)) {
+        if (isTherePendingCommands && (tNow - lastCommandSent > commandInterval)) {
             //Load the command
             dshotCommands_e cmd;
             circularBufferPopHead(&commandsCircularBuffer, (uint8_t *) &cmd);
             currentExecutingCommand.cmd = cmd;
             currentExecutingCommand.remainingRepeats = getDShotCommandRepeats(cmd);
             commandPostDelay = DSHOT_COMMAND_INTERVAL_US;
+            commandInterval = (cmd >= DSHOT_CMD_BEACON1 && cmd <= DSHOT_CMD_BEACON5) ? DSHOT_COMMAND_BEEP_INTERVAL_US : DSHOT_COMMAND_INTERVAL_US;
         } else {
             if (commandPostDelay) {
                 if (tNow - lastCommandSent < commandPostDelay) {
